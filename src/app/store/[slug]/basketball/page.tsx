@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Hexagon from '@/components/basketball/Hexagon'
+import ResultSheet from '@/components/basketball/ResultSheet'
 import {
   ABILITIES, GRADES, INPUT_FIELDS, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
   type BasketballInput, type GradeKey, type InputKey, type Sex,
@@ -49,6 +50,7 @@ export default function BasketballStorePage() {
   const base = `/api/basketball/${encodeURIComponent(slug)}/players`
 
   const [teamName, setTeamName] = useState('')
+  const [isTrial, setIsTrial] = useState(false)
   const [players, setPlayers] = useState<Player[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -58,8 +60,9 @@ export default function BasketballStorePage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await api<{ team: { name: string }; players: Player[] }>(base)
+      const data = await api<{ team: { name: string; isTrial?: boolean }; players: Player[] }>(base)
       setTeamName(data.team.name)
+      setIsTrial(data.team.isTrial === true)
       setPlayers(data.players)
       setLoadError(null)
     } catch (e) {
@@ -98,6 +101,11 @@ export default function BasketballStorePage() {
         <header className="print:hidden">
           <p className="text-sm text-zinc-500">のびしろ バスケットボール</p>
           <h1 className="text-xl font-bold">{teamName}</h1>
+          {isTrial && (
+            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              体験です（まだチームではありません）。この画面を開けるのはマスターだけ。チームにするときは、マスター画面の店舗の「編集」で名前とURLを決めて「体験」を外し、「ユーザー」でログインを作ります。選手と記録はそのまま残ります。
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {([
               ['players', `選手（${players.length}人）`],
@@ -400,13 +408,32 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
         }),
     [players, on],
   )
+  const [withSheets, setWithSheets] = useState(true)
+  // 一人ずつのシート: この測定日に記録がある子だけ。前回＝この日より前でいちばん新しい記録
+  const sheets = useMemo(
+    () =>
+      rows
+        .filter(r => r.measured)
+        .map(({ p }) => ({
+          p,
+          measured: p.measurements
+            .filter(m => m.measuredOn <= on && INPUT_FIELDS.some(f => m.values[f.key] !== null))
+            .sort((a, b) => b.measuredOn.localeCompare(a.measuredOn))
+            .map(m => ({ on: m.measuredOn, input: m.values })),
+        })),
+    [rows, on],
+  )
   const [y, m, d] = on.split('-').map(Number)
 
   return (
     <section className="mt-6">
-      <div className="flex items-center justify-between print:hidden">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <p className="text-sm text-zinc-600">測定日の結果を1人1行で出します。印刷・PDF保存はボタンから。</p>
-        <button onClick={() => window.print()} className="rounded bg-zinc-800 px-4 py-2 text-sm font-bold text-white">印刷・PDF</button>
+        <label className="flex items-center gap-1.5 text-sm">
+          <input type="checkbox" checked={withSheets} onChange={e => setWithSheets(e.target.checked)} />
+          一人ずつのシートも付ける（{sheets.length}人分・1人1ページ）
+        </label>
+        <button onClick={() => window.print()} className="ml-auto rounded bg-zinc-800 px-4 py-2 text-sm font-bold text-white">印刷・PDF</button>
       </div>
       <div className="mt-4 rounded-xl bg-white p-4 shadow-sm print:p-0 print:shadow-none">
         <h2 className="text-lg font-bold">{teamName}　運動能力測定 コーチ用一覧</h2>
@@ -438,6 +465,16 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
           </tbody>
         </table>
       </div>
+
+      {/* 一人ずつのシート（画面には出さず、印刷・PDFのときだけ。1人1ページ） */}
+      {withSheets &&
+        sheets.map(({ p, measured }) => (
+          <article key={p.id} className="hidden break-before-page print:block">
+            <div className="mx-auto max-w-2xl">
+              <ResultSheet teamName={teamName} fullName={p.fullName} grade={p.grade as GradeKey} sex={p.sex as Sex} measured={measured} compact />
+            </div>
+          </article>
+        ))}
     </section>
   )
 }

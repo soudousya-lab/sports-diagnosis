@@ -43,7 +43,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   }))
 
   return NextResponse.json(
-    { team: { name: access.storeName }, players },
+    { team: { name: access.storeName, isTrial: access.isTrial }, players },
     { headers: { 'Cache-Control': 'no-store' } },
   )
 }

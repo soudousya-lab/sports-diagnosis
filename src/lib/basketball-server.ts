@@ -17,7 +17,7 @@ export function getServiceClient(): SupabaseClient {
   return admin
 }
 
-export type StoreAccess = { ok: true; storeId: string; storeName: string; userId: string } | { ok: false; response: NextResponse }
+export type StoreAccess = { ok: true; storeId: string; storeName: string; isTrial: boolean; userId: string } | { ok: false; response: NextResponse }
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,62}$/
 
@@ -42,7 +42,7 @@ export async function requireStoreAccess(slug: string): Promise<StoreAccess> {
   const db = getServiceClient()
   const [{ data: profile }, { data: store }] = await Promise.all([
     db.from('user_profiles').select('role, partner_id, store_id').eq('id', user.id).maybeSingle(),
-    db.from('stores').select('id, name, partner_id').eq('slug', slug).maybeSingle(),
+    db.from('stores').select('id, name, partner_id, is_trial').eq('slug', slug).maybeSingle(),
   ])
   if (!profile || !store) return deny(403, 'このチームを開く権限がありません')
 
@@ -52,7 +52,7 @@ export async function requireStoreAccess(slug: string): Promise<StoreAccess> {
     (profile.role === 'partner' && !!profile.partner_id && profile.partner_id === store.partner_id)
   if (!allowed) return deny(403, 'このチームを開く権限がありません')
 
-  return { ok: true, storeId: store.id, storeName: store.name, userId: user.id }
+  return { ok: true, storeId: store.id, storeName: store.name, isTrial: store.is_trial === true, userId: user.id }
 }
 
 /** 保護者向け結果URLの鍵。32バイトの乱数（base64url で43文字）。当てずっぽうでは見つからない */

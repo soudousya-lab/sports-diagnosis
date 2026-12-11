@@ -50,7 +50,7 @@ export default function MasterDashboard() {
   const [dataLoading, setDataLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'overview' | 'stores' | 'partners' | 'users' | 'analysis'>('overview')
   const [editingStore, setEditingStore] = useState<Store | null>(null)
-  const [editForm, setEditForm] = useState({ name: '', slug: '', address: '', phone: '', hours: '', track: 'kids' as StoreTrack })
+  const [editForm, setEditForm] = useState({ name: '', slug: '', address: '', phone: '', hours: '', track: 'kids' as StoreTrack, is_trial: false })
   const [saving, setSaving] = useState(false)
 
   // ユーザー管理用state
@@ -422,6 +422,57 @@ export default function MasterDashboard() {
     setSaving(false)
   }
 
+  // 体験（チーム登録の前に、その場で測ってPDFを渡す）。バスケ版の場所を1つ作って、そのまま入力の画面へ
+  // ログインは作らない＝開けるのはマスターだけ。チーム化は「編集」で名前・URLを決めて体験を外し、「ユーザー」でログインを作る
+  const handleStartTrial = async () => {
+    const jst = new Date(Date.now() + 9 * 60 * 60 * 1000)
+    const md = `${jst.getUTCMonth() + 1}/${jst.getUTCDate()}`
+    const ymd = jst.toISOString().slice(0, 10).replace(/-/g, '')
+    const input = window.prompt('体験の呼び名（チーム名が分かれば。あとで変えられます）', `体験 ${md}`)
+    if (input === null) return
+    const name = input.trim().slice(0, 60) || `体験 ${md}`
+    setSaving(true)
+    try {
+      for (let i = 0; i < 3; i++) {
+        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => (b % 36).toString(36)).join('')
+        const slug = `trial-${ymd}-${rand}`
+        const { error } = await supabase.from('stores').insert({ name, slug, track: 'basketball', is_trial: true })
+        if (!error) {
+          window.location.assign(`/store/${slug}/basketball`)
+          return
+        }
+        if (error.code !== '23505') {
+          alert('体験を始められませんでした: ' + error.message)
+          return
+        }
+      }
+      alert('体験を始められませんでした。もう一度押してください')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // 体験だけ消せる（チームは消さない）。選手と記録も一緒に消える
+  const handleDeleteTrial = async (store: Store) => {
+    if (store.is_trial !== true) return
+    let count: number | null = null
+    try {
+      const res = await fetch(`/api/basketball/${encodeURIComponent(store.slug)}/players`, { cache: 'no-store' })
+      const body = await res.json()
+      if (res.ok && Array.isArray(body.players)) count = body.players.length
+    } catch {
+      // 人数が取れなくても消す確認は出す
+    }
+    const who = count === null ? '選手' : `選手${count}人`
+    if (!confirm(`体験「${store.name}」を消します。${who}の名前と測定の記録も全部消え、配った結果のURLも開けなくなります。元に戻せません。よいですか？`)) return
+    const { data, error } = await supabase.from('stores').delete().eq('id', store.id).eq('is_trial', true).select('id')
+    if (error || !data || data.length === 0) {
+      alert('消せませんでした' + (error ? ': ' + error.message : '（体験ではないか、もう消えています）'))
+      return
+    }
+    await fetchDashboardData()
+  }
+
   const handleEditStore = (store: Store) => {
     setEditingStore(store)
     setEditForm({
@@ -430,7 +481,8 @@ export default function MasterDashboard() {
       address: store.address || '',
       phone: store.phone || '',
       hours: store.hours || '',
-      track: store.track === 'basketball' ? 'basketball' : 'kids'
+      track: store.track === 'basketball' ? 'basketball' : 'kids',
+      is_trial: store.is_trial === true
     })
   }
 
@@ -448,6 +500,7 @@ export default function MasterDashboard() {
           phone: editForm.phone || null,
           hours: editForm.hours || null,
           track: editForm.track,
+          is_trial: editForm.is_trial,
           updated_at: new Date().toISOString()
         })
         .eq('id', editingStore.id)
@@ -775,13 +828,23 @@ export default function MasterDashboard() {
                   <FaStore />
                   店舗一覧
                 </h3>
-                <button
-                  onClick={() => setShowStoreModal(true)}
-                  className="flex items-center gap-1 px-3 xs:px-4 py-1.5 xs:py-2 bg-purple-600 text-white rounded-lg text-xs xs:text-sm hover:bg-purple-700 transition-colors"
-                >
-                  <FaPlus />
-                  新規店舗追加
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={handleStartTrial}
+                    disabled={saving}
+                    className="flex items-center gap-1 px-3 xs:px-4 py-1.5 xs:py-2 bg-orange-600 text-white rounded-lg text-xs xs:text-sm hover:bg-orange-700 transition-colors disabled:opacity-50"
+                  >
+                    <FaPlus />
+                    体験を始める（バスケ）
+                  </button>
+                  <button
+                    onClick={() => setShowStoreModal(true)}
+                    className="flex items-center gap-1 px-3 xs:px-4 py-1.5 xs:py-2 bg-purple-600 text-white rounded-lg text-xs xs:text-sm hover:bg-purple-700 transition-colors"
+                  >
+                    <FaPlus />
+                    新規店舗追加
+                  </button>
+                </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs xs:text-sm">
@@ -807,6 +870,11 @@ export default function MasterDashboard() {
                             {store.track === 'basketball'
                               ? <span className="rounded bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700">バスケ版</span>
                               : <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">キッズ版</span>}
+                            {store.is_trial === true && (
+                              <span className="ml-1 rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+                                体験・{Math.max(1, Math.floor((Date.now() - new Date(store.created_at).getTime()) / 86400000) + 1)}日目
+                              </span>
+                            )}
                           </td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-gray-500 text-xs font-mono hidden sm:table-cell">{store.slug}</td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-gray-500 text-xs hidden md:table-cell">{store.address || '-'}</td>
@@ -831,6 +899,14 @@ export default function MasterDashboard() {
                               <FaEdit />
                               <span className="hidden xs:inline">編集</span>
                             </button>
+                            {store.is_trial === true && (
+                              <button
+                                onClick={() => handleDeleteTrial(store)}
+                                className="ml-3 inline-flex items-center gap-1 text-red-600 hover:text-red-800 text-xs xs:text-sm"
+                              >
+                                <span>体験を消す</span>
+                              </button>
+                            )}
                           </td>
                         </tr>
                       )
@@ -884,6 +960,21 @@ export default function MasterDashboard() {
                         <option value="basketball">バスケ版（ログインするとバスケ版の画面に入る）</option>
                       </select>
                     </div>
+                    {(editingStore.is_trial === true || editForm.is_trial) && (
+                      <div className="rounded-lg bg-amber-50 p-3">
+                        <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
+                          <input
+                            type="checkbox"
+                            checked={editForm.is_trial}
+                            onChange={(e) => setEditForm({ ...editForm, is_trial: e.target.checked })}
+                          />
+                          体験（まだチームではない）
+                        </label>
+                        <p className="text-xs text-gray-600 mt-1">
+                          チームにするとき: 店舗名とスラッグ（指導者に配るURL）を決めて、このチェックを外して保存 →「ユーザー」タブでこのチームのログインを作る。選手と記録はそのまま残ります。
+                        </p>
+                      </div>
+                    )}
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">住所</label>
                       <input

@@ -87,6 +87,8 @@ export type Store = {
   partner_id: string | null
   /** 店舗の種類（013_store_track.sql）。basketball ならログイン後にバスケ版の画面へ */
   track?: 'kids' | 'basketball'
+  /** 体験（015_store_trial.sql）。マスターが作るチーム登録前の場所。ログインはない。チーム化で false にする */
+  is_trial?: boolean
   created_at: string
   updated_at: string
 }
