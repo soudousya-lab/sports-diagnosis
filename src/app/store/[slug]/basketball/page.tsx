@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Hexagon from '@/components/basketball/Hexagon'
+import { BasketballBrand } from '@/components/basketball/BasketballUI'
+import styles from '@/components/basketball/BasketballUI.module.css'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import {
   ABILITIES, GRADES, INPUT_FIELDS, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
@@ -85,44 +87,49 @@ export default function BasketballStorePage() {
       ),
     )
 
-  if (loading) return <p className="p-8 text-center text-zinc-500">読み込み中…</p>
+  if (loading) return <div className={styles.surface}><p role="status" className={styles.empty}>読み込み中…</p></div>
   if (loadError) {
     return (
-      <div className="p-8 text-center">
+      <div className={`${styles.surface} p-8 text-center`}>
         <p className="text-red-600">{loadError}</p>
-        <button className="mt-4 rounded bg-zinc-800 px-4 py-2 text-white" onClick={load}>もう一度読む</button>
+        <button className={`${styles.primary} mt-4`} onClick={load}>もう一度読む</button>
       </div>
     )
   }
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
-      <div className="mx-auto max-w-5xl px-4 py-6">
+    <main className={styles.surface}>
+      <div className={styles.workspace}>
         <header className="print:hidden">
-          <p className="text-sm text-zinc-500">のびしろ バスケットボール</p>
-          <h1 className="text-xl font-bold">{teamName}</h1>
+          <div className={styles.masthead}>
+            <BasketballBrand />
+            <h1 className={styles.teamTitle}>{teamName}</h1>
+          </div>
           {isTrial && (
-            <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className={styles.trial}>
               体験です（まだチームではありません）。この画面を開けるのはマスターだけ。チームにするときは、マスター画面の店舗の「編集」で名前とURLを決めて「体験」を外し、「ユーザー」でログインを作ります。選手と記録はそのまま残ります。
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {([
-              ['players', `選手（${players.length}人）`],
-              ['input', '入力'],
-              ['coach', 'コーチ用一覧'],
-            ] as [Tab, string][]).map(([k, label]) => (
-              <button
-                key={k}
-                onClick={() => setTab(k)}
-                className={`rounded-full px-4 py-2 text-sm font-bold ${tab === k ? 'bg-orange-600 text-white' : 'bg-white text-zinc-700 shadow-sm'}`}
-              >
-                {label}
-              </button>
-            ))}
-            <label className="ml-auto flex items-center gap-2 text-sm">
+          <div className={styles.toolbar}>
+            <nav className={styles.tabs} aria-label="チームの画面">
+              {([
+                ['players', `選手（${players.length}人）`],
+                ['input', '入力'],
+                ['coach', 'コーチ用一覧'],
+              ] as [Tab, string][]).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setTab(k)}
+                  aria-pressed={tab === k}
+                  className={styles.tab}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <label className={styles.dateLabel}>
               測定日
-              <input type="date" value={on} onChange={e => e.target.value && setOn(e.target.value)} className="rounded border border-zinc-300 bg-white px-2 py-1" />
+              <input type="date" value={on} onChange={e => e.target.value && setOn(e.target.value)} className={styles.field} />
             </label>
           </div>
         </header>
@@ -200,34 +207,41 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
   }
 
   return (
-    <section className="mt-6 space-y-4">
-      <div className="rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold">選手を追加</h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            value={name}
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && add()}
-            placeholder="フルネーム（保護者向けの結果に出ます）"
-            maxLength={40}
-            className="min-w-56 flex-1 rounded border border-zinc-300 px-3 py-2"
-          />
-          <select value={grade} onChange={e => setGrade(e.target.value as GradeKey)} className="rounded border border-zinc-300 px-2 py-2">
-            <option value="">学年</option>
-            {GRADES.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
-          </select>
-          <select value={sex} onChange={e => setSex(e.target.value as Sex)} className="rounded border border-zinc-300 px-2 py-2">
-            <option value="">性別</option>
-            <option value="male">男子</option>
-            <option value="female">女子</option>
-          </select>
-          <button onClick={add} disabled={busy} className="rounded bg-orange-600 px-5 py-2 font-bold text-white disabled:opacity-50">追加</button>
+    <section className={`${styles.panel} print:hidden`}>
+      <div className={styles.card}>
+        <h2 className={styles.cardTitle}>選手を追加</h2>
+        <div className={styles.registration}>
+          <label className={`${styles.inputLabel} ${styles.nameField}`}>
+            <span>名前 <small>（保護者向けの結果に出ます）</small></span>
+            <input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && add()}
+              placeholder="フルネーム（保護者向けの結果に出ます）"
+              maxLength={40}
+              className={styles.field}
+            />
+          </label>
+          <label className={styles.inputLabel}>学年
+            <select value={grade} onChange={e => setGrade(e.target.value as GradeKey)} className={styles.field}>
+              <option value="">学年</option>
+              {GRADES.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
+            </select>
+          </label>
+          <label className={styles.inputLabel}>性別
+            <select value={sex} onChange={e => setSex(e.target.value as Sex)} className={styles.field}>
+              <option value="">性別</option>
+              <option value="male">男子</option>
+              <option value="female">女子</option>
+            </select>
+          </label>
+          <button onClick={add} disabled={busy} className={styles.primary}>追加</button>
         </div>
-        {msg && <p className="mt-2 text-sm text-zinc-600">{msg}</p>}
+        {msg && <p role="status" className={styles.status}>{msg}</p>}
       </div>
 
-      <div className="rounded-xl bg-white shadow-sm">
-        {players.length === 0 && <p className="p-4 text-sm text-zinc-500">まだ選手がいません。</p>}
+      <div className={styles.roster}>
+        {players.length === 0 && <p className={styles.empty}>まだ選手がいません。</p>}
         {players.map(p =>
           editing === p.id ? (
             <EditRow key={p.id} base={base} player={p} onDone={updated => {
@@ -235,17 +249,17 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
               setEditing(null)
             }} />
           ) : (
-            <div key={p.id} className="flex flex-wrap items-center gap-2 border-t border-zinc-100 px-4 py-3 first:border-t-0">
-              <span className="font-bold">{p.fullName}</span>
-              <span className="text-sm text-zinc-500">
+            <div key={p.id} className={styles.playerRow}>
+              <span className={styles.playerName}>{p.fullName}</span>
+              <span className={styles.playerGrade}>
                 {isGradeKey(p.grade) ? gradeLabel(p.grade) : p.grade}・{p.sex === 'male' ? '男子' : '女子'}
               </span>
-              <div className="ml-auto flex flex-wrap gap-1 text-sm">
-                <a href={`/result/bb/${p.resultToken}`} target="_blank" rel="noreferrer noopener" className="rounded bg-zinc-100 px-3 py-1">結果を開く</a>
-                <button onClick={() => copy(p)} className="rounded bg-zinc-100 px-3 py-1">URLをコピー</button>
-                <button onClick={() => setEditing(p.id)} className="rounded bg-zinc-100 px-3 py-1">直す</button>
-                <button onClick={() => reissue(p)} className="rounded bg-zinc-100 px-3 py-1">URLを作り直す</button>
-                <button onClick={() => remove(p)} className="rounded bg-red-50 px-3 py-1 text-red-700">消す</button>
+              <div className={styles.playerActions}>
+                <a href={`/result/bb/${p.resultToken}`} target="_blank" rel="noreferrer noopener" className={styles.secondary}>結果を開く</a>
+                <button onClick={() => copy(p)} className={styles.secondary}>URLをコピー</button>
+                <button onClick={() => setEditing(p.id)} className={styles.secondary}>直す</button>
+                <button onClick={() => reissue(p)} className={styles.secondary}>URLを作り直す</button>
+                <button onClick={() => remove(p)} className={styles.danger}>消す</button>
               </div>
             </div>
           ),
@@ -274,17 +288,17 @@ function EditRow({ base, player, onDone }: { base: string; player: Player; onDon
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 bg-orange-50 px-4 py-3">
-      <input value={name} onChange={e => setName(e.target.value)} maxLength={40} className="min-w-48 flex-1 rounded border border-zinc-300 px-2 py-1" />
-      <select value={grade} onChange={e => setGrade(e.target.value)} className="rounded border border-zinc-300 px-2 py-1">
+    <div className={styles.editRow}>
+      <input value={name} onChange={e => setName(e.target.value)} maxLength={40} aria-label="名前" className={styles.field} />
+      <select value={grade} onChange={e => setGrade(e.target.value)} aria-label="学年" className={styles.field}>
         {GRADES.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
       </select>
-      <select value={sex} onChange={e => setSex(e.target.value)} className="rounded border border-zinc-300 px-2 py-1">
+      <select value={sex} onChange={e => setSex(e.target.value)} aria-label="性別" className={styles.field}>
         <option value="male">男子</option>
         <option value="female">女子</option>
       </select>
-      <button onClick={save} className="rounded bg-orange-600 px-3 py-1 text-sm font-bold text-white">保存</button>
-      <button onClick={() => onDone(null)} className="rounded bg-zinc-200 px-3 py-1 text-sm">やめる</button>
+      <button onClick={save} className={styles.primary}>保存</button>
+      <button onClick={() => onDone(null)} className={styles.secondary}>やめる</button>
       {err && <p className="w-full text-sm text-red-600">{err}</p>}
     </div>
   )
@@ -335,32 +349,37 @@ function InputTab({ base, players, on, onSaved }: { base: string; players: Playe
   }
 
   return (
-    <section className="mt-6 space-y-4">
-      <div className="flex flex-wrap gap-1.5">
+    <section className={`${styles.panel} print:hidden`}>
+      <div className={styles.itemPicker} role="group" aria-label="測る項目">
         {INPUT_FIELDS.map(f => (
           <button
             key={f.key}
             onClick={() => setItem(f.key)}
-            className={`rounded px-3 py-1.5 text-sm ${item === f.key ? 'bg-zinc-800 text-white' : 'bg-white text-zinc-700 shadow-sm'}`}
+            aria-pressed={item === f.key}
+            className={styles.itemButton}
           >
             {f.label}
           </button>
         ))}
       </div>
-      <div className="rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="font-bold">{field.label}（{field.unit}）</h2>
-        {HOW_TO[item] && <p className="mt-1 text-sm text-zinc-600">{HOW_TO[item]}</p>}
-        <p className="mt-1 text-xs text-zinc-500">入れて Enter で次の人へ。枠から出ると保存。消すときは空にする。</p>
-        <div className="mt-3 divide-y divide-zinc-100">
+      <div className={`${styles.card} ${styles.measureCard}`}>
+        <h2 className={styles.cardTitle}>{field.label}（{field.unit}）</h2>
+        {HOW_TO[item] && <p className={styles.measureHelp}>{HOW_TO[item]}</p>}
+        <p className={styles.measureHint}>入れて Enter で次の人へ。枠から出ると保存。消すときは空にする。</p>
+        <div className={styles.measureList}>
           {players.map((p, i) => {
             const cell = cells[p.id] ?? { text: '', status: 'idle' as const }
             return (
-              <div key={p.id} className="flex items-center gap-3 py-2">
-                <span className="w-40 truncate font-bold">{p.fullName}</span>
+              <div key={p.id} className={styles.measureRow}>
+                <label htmlFor={`measurement-${p.id}`} className={styles.measureName}>{p.fullName}</label>
                 <input
                   ref={el => { refs.current[p.id] = el }}
                   type="number"
                   inputMode="decimal"
+                  id={`measurement-${p.id}`}
+                  aria-label={`${p.fullName} ${field.label}（${field.unit}）`}
+                  aria-describedby={`measurement-status-${p.id}`}
+                  aria-invalid={cell.status === 'error'}
                   step={field.step}
                   min={field.min}
                   max={field.max}
@@ -375,10 +394,10 @@ function InputTab({ base, players, on, onSaved }: { base: string; players: Playe
                       else (e.target as HTMLInputElement).blur()
                     }
                   }}
-                  className="w-28 rounded border border-zinc-300 px-2 py-1.5 text-right text-lg"
+                  className={`${styles.field} ${styles.numberField}`}
                 />
-                <span className="text-sm text-zinc-500">{field.unit}</span>
-                <span className="text-sm">
+                <span className={styles.unit}>{field.unit}</span>
+                <span id={`measurement-status-${p.id}`} role="status" className={styles.cellStatus}>
                   {cell.status === 'saving' && <span className="text-zinc-500">保存中…</span>}
                   {cell.status === 'saved' && <span className="text-green-700">保存しました</span>}
                   {cell.status === 'error' && <span className="text-red-600">{cell.message}</span>}
@@ -426,50 +445,54 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
   const [y, m, d] = on.split('-').map(Number)
 
   return (
-    <section className="mt-6">
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
+    <section className={styles.coach}>
+      <div className={`${styles.printTools} print:hidden`}>
         <p className="text-sm text-zinc-600">測定日の結果を1人1行で出します。印刷・PDF保存はボタンから。</p>
-        <label className="flex items-center gap-1.5 text-sm">
+        <label className={styles.checkLabel}>
           <input type="checkbox" checked={withSheets} onChange={e => setWithSheets(e.target.checked)} />
           一人ずつのシートも付ける（{sheets.length}人分・1人1ページ）
         </label>
-        <button onClick={() => window.print()} className="ml-auto rounded bg-zinc-800 px-4 py-2 text-sm font-bold text-white">印刷・PDF</button>
+        <button onClick={() => window.print()} className={styles.primary}>印刷・PDF</button>
       </div>
-      <div className="mt-4 rounded-xl bg-white p-4 shadow-sm print:p-0 print:shadow-none">
-        <h2 className="text-lg font-bold">{teamName}　運動能力測定 コーチ用一覧</h2>
-        <p className="text-sm text-zinc-500">{y}年{m}月{d}日　点数は10点満点（同じ学年・性別の目安と比べた点。6点が平均あたり）</p>
-        <table className="mt-3 w-full border-collapse text-sm">
-          <thead>
-            <tr className="border-b border-zinc-300 text-xs text-zinc-500">
-              <th className="py-1 text-left font-normal">名前</th>
-              <th className="py-1 font-normal">学年</th>
-              <th className="py-1 font-normal">バランス</th>
-              {ABILITIES.map(a => (
-                <th key={a.key} className="px-1 py-1 font-normal">{a.key === 'contact' ? '体幹強度' : a.key === 'throw' ? '投擲力' : a.label}</th>
-              ))}
-              <th className="py-1 text-left font-normal">この子の特性</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ p, measured, result }) => (
-              <tr key={p.id} className="break-inside-avoid border-b border-zinc-100">
-                <td className="py-1 pr-2 font-bold">{p.fullName}</td>
-                <td className="py-1 text-center">{gradeLabel(p.grade as GradeKey)}</td>
-                <td className="py-1 text-center">{result ? <Hexagon abilities={result.abilities} size={72} showLabels={false} /> : '−'}</td>
+      <div className={styles.coachCard}>
+        <div className={styles.reportHeader}>
+          <h2 className="text-lg font-bold">{teamName}　運動能力測定 コーチ用一覧</h2>
+          <p className="text-sm text-zinc-500">{y}年{m}月{d}日　点数は10点満点（同じ学年・性別の目安と比べた点。6点が平均あたり）</p>
+        </div>
+        <div className={styles.tableScroll} role="region" aria-label="コーチ用一覧（横にスクロールできます）" tabIndex={0}>
+          <table className={styles.coachTable}>
+            <thead>
+              <tr className="border-b border-zinc-300 text-xs text-zinc-500">
+                <th className="py-1 text-left font-normal">名前</th>
+                <th className="py-1 font-normal">学年</th>
+                <th className="py-1 font-normal">バランス</th>
                 {ABILITIES.map(a => (
-                  <td key={a.key} className="px-1 py-1 text-center text-base font-bold">{result?.abilities[a.key] ?? '−'}</td>
+                  <th key={a.key} className="px-1 py-1 font-normal">{a.key === 'contact' ? '体幹強度' : a.key === 'throw' ? '投擲力' : a.label}</th>
                 ))}
-                <td className="py-1 pl-2 text-xs leading-relaxed">{measured && result ? oneLineTrait(result) : 'この日の記録なし'}</td>
+                <th className="py-1 text-left font-normal">この子の特性</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(({ p, measured, result }) => (
+                <tr key={p.id} className="break-inside-avoid border-b border-zinc-100">
+                  <td className="py-1 pr-2 font-bold">{p.fullName}</td>
+                  <td className="py-1 text-center">{gradeLabel(p.grade as GradeKey)}</td>
+                  <td className="py-1 text-center">{result ? <Hexagon abilities={result.abilities} size={72} showLabels={false} /> : '−'}</td>
+                  {ABILITIES.map(a => (
+                    <td key={a.key} className={styles.coachScore}>{result?.abilities[a.key] ?? '−'}</td>
+                  ))}
+                  <td className="py-1 pl-2 text-xs leading-relaxed">{measured && result ? oneLineTrait(result) : 'この日の記録なし'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* 一人ずつのシート（画面には出さず、印刷・PDFのときだけ。1人1ページ） */}
       {withSheets &&
         sheets.map(({ p, measured }) => (
-          <article key={p.id} className="hidden break-before-page print:block">
+          <article key={p.id} className={`${styles.printSheet} hidden print:block`}>
             <div className="mx-auto max-w-2xl">
               <ResultSheet teamName={teamName} fullName={p.fullName} grade={p.grade as GradeKey} sex={p.sex as Sex} measured={measured} compact />
             </div>
