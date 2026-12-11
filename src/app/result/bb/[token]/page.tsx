@@ -6,6 +6,8 @@ import { notFound } from 'next/navigation'
 import { getServiceClient, RESULT_TOKEN_RE } from '@/lib/basketball-server'
 import { INPUT_FIELDS, inputFromRow, isGradeKey, type Sex } from '@/lib/basketball-diagnosis'
 import ResultSheet from '@/components/basketball/ResultSheet'
+import { BasketballBrand } from '@/components/basketball/BasketballUI'
+import styles from '@/components/basketball/BasketballUI.module.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,10 +44,11 @@ export default async function BasketballResultPage({ params }: { params: Promise
     .sort((a, b) => b.on.localeCompare(a.on))
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900">
-      <div className="mx-auto max-w-xl px-4 py-8">
+    <main className={styles.surface}>
+      <div className={styles.resultPage}>
+        <div className={styles.resultBrand}><BasketballBrand /></div>
         <ResultSheet teamName={row.stores?.name ?? ''} fullName={row.full_name} grade={row.grade} sex={row.sex as Sex} measured={measured} />
-        <p className="mt-1 text-xs leading-relaxed text-zinc-500">このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
+        <p className={styles.privacy}>このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
       </div>
     </main>
   )

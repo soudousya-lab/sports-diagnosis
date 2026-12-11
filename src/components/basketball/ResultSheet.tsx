@@ -5,6 +5,8 @@ import {
   type BasketballInput, type GradeKey, type ScoredItemKey, type Sex,
 } from '@/lib/basketball-diagnosis'
 import Hexagon from '@/components/basketball/Hexagon'
+import { SheetHeading } from './BasketballUI'
+import styles from './BasketballUI.module.css'
 
 const ITEM_ROWS: { key: ScoredItemKey; label: string; unit: string; digits: number }[] = [
   { key: 'dash15', label: '15mダッシュ', unit: '秒', digits: 2 },
@@ -41,53 +43,47 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
   const previous = measured[1]
   const result = latest ? diagnoseBasketball(latest.input, grade, sex) : null
   const prevResult = previous ? diagnoseBasketball(previous.input, grade, sex) : null
-  const box = `rounded-xl bg-white shadow-sm print:shadow-none print:border print:border-zinc-200 ${compact ? 'mt-3 p-3' : 'mt-4 p-4'}`
-  const row = compact ? 'py-1' : 'py-1.5'
+  const box = styles.sheetBox
 
   return (
-    <>
-      <p className="text-sm text-zinc-500">{teamName}　のびしろ 運動能力測定（バスケットボール）</p>
-      <h1 className="mt-1 text-2xl font-bold">{fullName} さん</h1>
-      <p className="mt-1 text-sm text-zinc-600">
-        {gradeLabel(grade)}・{sex === 'male' ? '男子' : '女子'}
-        {latest ? `　測定日 ${fmtDate(latest.on)}` : ''}
-      </p>
+    <div className={`${styles.sheet} ${compact ? styles.compact : ''}`}>
+      <header className={styles.sheetHeader}>
+        <p className={styles.sheetEyebrow}>{teamName}　のびしろ 運動能力測定（バスケットボール）</p>
+        <h1 className={styles.sheetName}>{fullName} さん</h1>
+        <p className={styles.sheetMeta}>
+          {gradeLabel(grade)}・{sex === 'male' ? '男子' : '女子'}
+          {latest ? `　測定日 ${fmtDate(latest.on)}` : ''}
+        </p>
+      </header>
 
       {!result || !latest ? (
-        <p className="mt-10 rounded-lg bg-white p-6 text-center text-zinc-600 shadow-sm">まだ測定結果がありません。</p>
+        <p className={`${styles.sheetBox} ${styles.empty}`}>まだ測定結果がありません。</p>
       ) : (
         (() => {
           const hexagonBox = (
             <section className={box}>
-              <h2 className="font-bold">6つの力（10点満点）</h2>
-              <p className="mt-1 text-xs text-zinc-500">同じ学年・性別の子どもと比べた点数です。点線が平均（6点）のあたり。</p>
-              {compact ? (
-                <div className="mt-2 flex items-center gap-4">
-                  <Hexagon abilities={result.abilities} size={220} />
-                  <p className="flex-1 rounded-lg bg-orange-50 p-3 text-sm leading-relaxed">{oneLineTrait(result)}</p>
+              <SheetHeading number="01">6つの力（10点満点）</SheetHeading>
+              <p className={styles.sheetHelp}>同じ学年・性別の子どもと比べた点数です。点線が平均（6点）のあたり。</p>
+              <div className={styles.radarLayout}>
+                <div className={styles.radar}>
+                  <Hexagon abilities={result.abilities} size={compact ? 208 : 300} />
                 </div>
-              ) : (
-                <>
-                  <div className="mt-2 flex justify-center">
-                    <Hexagon abilities={result.abilities} size={300} />
-                  </div>
-                  <p className="mt-2 rounded-lg bg-orange-50 p-3 text-sm leading-relaxed">{oneLineTrait(result)}</p>
-                </>
-              )}
+                <p className={styles.trait}>{oneLineTrait(result)}</p>
+              </div>
             </section>
           )
 
           const changesBox = prevResult && previous && (
             <section className={box}>
-              <h2 className="font-bold">前回（{fmtDate(previous.on)}）からの変化</h2>
-              <table className="mt-2 w-full text-sm">
+              <SheetHeading number={compact ? '03' : '02'}>前回（{fmtDate(previous.on)}）からの変化</SheetHeading>
+              <table className={styles.sheetTable}>
                 <tbody>
                   {ABILITIES.map(a => (
                     <tr key={a.key} className="border-t border-zinc-100">
-                      <td className={row}>{a.label}</td>
-                      <td className={`${row} text-right text-zinc-500`}>{prevResult.abilities[a.key] ?? '−'}</td>
-                      <td className={`px-2 ${row} text-center text-zinc-400`}>→</td>
-                      <td className={`${row} text-right font-bold`}>{result.abilities[a.key] ?? '−'}</td>
+                      <td>{a.label}</td>
+                      <td className="text-right text-zinc-500">{prevResult.abilities[a.key] ?? '−'}</td>
+                      <td className="px-2 text-center text-zinc-400">→</td>
+                      <td className="text-right font-bold">{result.abilities[a.key] ?? '−'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -97,8 +93,8 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
 
           const recordsBox = (
             <section className={box}>
-              <h2 className="font-bold">測った記録</h2>
-              <table className="mt-2 w-full text-sm">
+              <SheetHeading number={prevResult && previous && !compact ? '03' : '02'}>測った記録</SheetHeading>
+              <table className={styles.sheetTable}>
                 <thead>
                   <tr className="text-xs text-zinc-500">
                     <th className="py-1 text-left font-normal">項目</th>
@@ -115,9 +111,9 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
                         : s ? s.value.toFixed(it.digits) : null
                     return (
                       <tr key={it.key} className="border-t border-zinc-100">
-                        <td className={row}>{it.label}</td>
-                        <td className={`${row} text-right`}>{value === null ? '−' : `${value}${it.unit}`}</td>
-                        <td className={`${row} text-right font-bold`}>{s ? s.score : '−'}</td>
+                        <td>{it.label}</td>
+                        <td className="text-right">{value === null ? '−' : `${value}${it.unit}`}</td>
+                        <td className="text-right font-bold">{s ? s.score : '−'}</td>
                       </tr>
                     )
                   })}
@@ -128,8 +124,8 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
 
           const gapBox = (result.singleLegGapPct !== null || result.agilityGapSec !== null) && (
             <section className={box}>
-              <h2 className="font-bold">左右の差</h2>
-              <ul className="mt-2 space-y-1.5 text-sm leading-relaxed">
+              <SheetHeading number={prevResult && previous ? '04' : '03'}>左右の差</SheetHeading>
+              <ul className={styles.gapList}>
                 {result.singleLegGapPct !== null && (
                   <li>
                     片足ジャンプ：
@@ -154,7 +150,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
           )
 
           const growthLine = result.growth.length > 0 && (
-            <p className={`${compact ? 'mt-3' : 'mt-4'} text-sm leading-relaxed text-zinc-700`}>
+            <p className={styles.growth}>
               いちばんの伸びしろは「{result.growth.map(abilityLabel).join('・')}」。点数が低い力ほど、練習で伸びやすいところです。
             </p>
           )
@@ -163,7 +159,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
           return compact ? (
             <>
               {hexagonBox}
-              <div className="grid grid-cols-2 gap-3">
+              <div className={styles.compactColumns}>
                 <div>{recordsBox}</div>
                 <div>
                   {changesBox}
@@ -184,9 +180,9 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
         })()
       )}
 
-      <p className={`${compact ? 'mt-4' : 'mt-10'} text-xs leading-relaxed text-zinc-500`}>
+      <p className={styles.source}>
         立ち幅跳び・反復横跳び・15mダッシュ（50m走から換算）は、スポーツ庁「令和7年度体力・運動能力調査」を基に、のびしろが点数に換算（編集・加工）したものです。そのほかの項目は、研究データと自前の測定を参考にした目安です。
       </p>
-    </>
+    </div>
   )
 }

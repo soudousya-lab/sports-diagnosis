@@ -9,7 +9,7 @@ type Props = {
 }
 
 export default function Hexagon({ abilities, size = 260, showLabels = true, color = '#ea580c' }: Props) {
-  const pad = showLabels ? 52 : 6
+  const pad = showLabels ? 56 : 6
   const view = 200 + pad * 2
   const c = view / 2
   const r = 100
@@ -21,22 +21,23 @@ export default function Hexagon({ abilities, size = 260, showLabels = true, colo
   const shape = ABILITIES.map((a, i) => pt(i, (abilities[a.key] ?? 0) / 10).join(',')).join(' ')
 
   return (
-    <svg viewBox={`0 0 ${view} ${view}`} width={size} height={size} role="img" aria-label="6つの力のバランス">
+    <svg viewBox={`0 0 ${view} ${view}`} width={size} height={size} role="img" aria-label={`6つの力のバランス（10点満点、点線は平均6点）：${ABILITIES.map(a => `${a.label} ${abilities[a.key] ?? '未測定'}`).join('、')}`} style={{ display: 'block', flexShrink: 0 }}>
+      <polygon points={ring(1)} fill="#fafbf8" />
       {[0.2, 0.4, 0.6, 0.8, 1].map(t => (
-        <polygon key={t} points={ring(t)} fill="none" stroke="#d4d4d8" strokeWidth={t === 1 ? 1.5 : 0.8} />
+        <polygon key={t} points={ring(t)} fill="none" stroke="#d8e1df" strokeWidth={t === 1 ? 1.5 : 0.8} />
       ))}
       {ABILITIES.map((_, i) => {
         const [x, y] = pt(i, 1)
-        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#e4e4e7" strokeWidth={0.8} />
+        return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="#dce4e1" strokeWidth={0.8} />
       })}
       {/* 6点（同じ学年・性別の平均あたり）の目安線 */}
-      <polygon points={ring(0.6)} fill="none" stroke="#a1a1aa" strokeWidth={1} strokeDasharray="4 3" />
-      <polygon points={shape} fill={color} fillOpacity={0.25} stroke={color} strokeWidth={2.5} strokeLinejoin="round" />
+      <polygon points={ring(0.6)} fill="none" stroke="#667b82" strokeWidth={1.3} strokeDasharray="4 3" />
+      <polygon points={shape} fill={color} fillOpacity={0.16} stroke={color} strokeWidth={2.2} strokeLinejoin="round" />
       {ABILITIES.map((a, i) => {
         const v = abilities[a.key]
         if (v === null) return null
         const [x, y] = pt(i, v / 10)
-        return <circle key={a.key} cx={x} cy={y} r={3.5} fill={color} />
+        return <circle key={a.key} cx={x} cy={y} r={3.5} fill={color} stroke="#fff" strokeWidth={1.5} />
       })}
       {showLabels &&
         ABILITIES.map((a, i) => {
@@ -44,9 +45,9 @@ export default function Hexagon({ abilities, size = 260, showLabels = true, colo
           const v = abilities[a.key]
           const label = a.key === 'contact' ? '体幹強度' : a.key === 'throw' ? '投擲力' : a.label
           return (
-            <text key={a.key} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={13} fill="#3f3f46">
-              <tspan x={x} dy="-0.5em" fontWeight={600}>{label}</tspan>
-              <tspan x={x} dy="1.25em" fontSize={14} fontWeight={700} fill={v === null ? '#a1a1aa' : color}>
+            <text key={a.key} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill="#334e59">
+              <tspan x={x} dy="-0.5em" fontWeight={700}>{label}</tspan>
+              <tspan x={x} dy="1.25em" fontSize={17} fontWeight={700} fill={v === null ? '#667b82' : '#a5410a'}>
                 {v === null ? '−' : v}
               </tspan>
             </text>
