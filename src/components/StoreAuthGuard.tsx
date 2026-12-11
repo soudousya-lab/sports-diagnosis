@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createClientComponentClient } from '@/lib/supabase'
 import { FaSpinner } from 'react-icons/fa'
 
@@ -15,10 +15,13 @@ type Props = {
 
 export default function StoreAuthGuard({ slug, children }: Props) {
   const router = useRouter()
+  const pathname = usePathname()
   // supabaseクライアントをメモ化
   const supabase = useMemo(() => createClientComponentClient(), [])
   const [isAuthorized, setIsAuthorized] = useState(false)
   const [checking, setChecking] = useState(true)
+  // 店舗の種類。バスケ版のチームはバスケ版の画面へ振り分ける
+  const [track, setTrack] = useState<'kids' | 'basketball'>('kids')
   const checkedRef = useRef(false)
 
   useEffect(() => {
@@ -100,6 +103,20 @@ export default function StoreAuthGuard({ slug, children }: Props) {
           return
         }
 
+        // 店舗の種類（列がまだないDBや読み取りの失敗では、今までどおりキッズ版として扱う）
+        try {
+          const trackResult = await withTimeout(
+            supabase.from('stores').select('track').eq('id', storeData.id).maybeSingle(),
+            AUTH_TIMEOUT_MS
+          )
+          const row = trackResult?.data as { track?: string } | null
+          if (isMounted && row?.track === 'basketball') setTrack('basketball')
+        } catch {
+          // 振り分けだけの情報なので、失敗しても認証は続ける
+        }
+
+        if (!isMounted) return
+
         // アクセス権限チェック
         if (profile.role === 'master') {
           // masterは全店舗アクセス可能
@@ -143,7 +160,16 @@ export default function StoreAuthGuard({ slug, children }: Props) {
     }
   }, [slug, supabase, router])
 
-  if (checking) {
+  // バスケ版のチームは、バスケ版の画面以外（キッズ版のトップ・管理・新規測定など）に来たらバスケ版へ移す。
+  // サブドメイン（<slug>.nobishiro.kids/）では pathname が書き換え前の「/」になるので、/basketball の有無だけで判断する
+  const onBasketball = /\/basketball(\/|$)/.test(pathname)
+  const mustMoveToBasketball = isAuthorized && track === 'basketball' && !onBasketball
+
+  useEffect(() => {
+    if (mustMoveToBasketball) router.replace(`/store/${slug}/basketball`)
+  }, [mustMoveToBasketball, router, slug])
+
+  if (checking || mustMoveToBasketball) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 to-blue-900 flex items-center justify-center">
         <FaSpinner className="animate-spin text-white text-4xl" />

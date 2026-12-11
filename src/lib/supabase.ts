@@ -85,6 +85,8 @@ export type Store = {
   hours: string | null
   theme_color: string
   partner_id: string | null
+  /** 店舗の種類（013_store_track.sql）。basketball ならログイン後にバスケ版の画面へ */
+  track?: 'kids' | 'basketball'
   created_at: string
   updated_at: string
 }

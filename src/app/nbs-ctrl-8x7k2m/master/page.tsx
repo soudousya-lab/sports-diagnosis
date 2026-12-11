@@ -8,8 +8,10 @@ import {
   FaUsers, FaClipboardList, FaStore, FaHandshake, FaChartBar,
   FaSignOutAlt, FaSpinner, FaDownload, FaChartLine, FaChild,
   FaExclamationTriangle, FaCrown, FaTrophy, FaArrowUp, FaTimes, FaSave, FaEdit,
-  FaUserPlus, FaUserCog, FaTrash, FaPlus
+  FaUserPlus, FaUserCog, FaTrash, FaPlus, FaExternalLinkAlt
 } from 'react-icons/fa'
+
+type StoreTrack = 'kids' | 'basketball'
 
 // 分析ダッシュボードは動的インポート（Rechartsがクライアントサイドのみ対応のため）
 const AnalyticsDashboard = dynamic(
@@ -48,7 +50,7 @@ export default function MasterDashboard() {
   const [dataLoading, setDataLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<'overview' | 'stores' | 'partners' | 'users' | 'analysis'>('overview')
   const [editingStore, setEditingStore] = useState<Store | null>(null)
-  const [editForm, setEditForm] = useState({ name: '', slug: '', address: '', phone: '', hours: '' })
+  const [editForm, setEditForm] = useState({ name: '', slug: '', address: '', phone: '', hours: '', track: 'kids' as StoreTrack })
   const [saving, setSaving] = useState(false)
 
   // ユーザー管理用state
@@ -75,7 +77,7 @@ export default function MasterDashboard() {
   })
   const [partnerForm, setPartnerForm] = useState({ name: '', email: '', phone: '' })
   const [showStoreModal, setShowStoreModal] = useState(false)
-  const [storeForm, setStoreForm] = useState({ name: '', slug: '', partner_id: '', address: '', phone: '', hours: '' })
+  const [storeForm, setStoreForm] = useState({ name: '', slug: '', partner_id: '', address: '', phone: '', hours: '', track: 'kids' as StoreTrack })
 
   // パートナーユーザー管理用state
   const [partnerUsers, setPartnerUsers] = useState<UserProfile[]>([])
@@ -401,7 +403,8 @@ export default function MasterDashboard() {
           partner_id: storeForm.partner_id || null,
           address: storeForm.address || null,
           phone: storeForm.phone || null,
-          hours: storeForm.hours || null
+          hours: storeForm.hours || null,
+          track: storeForm.track
         })
         .select()
         .single()
@@ -410,7 +413,7 @@ export default function MasterDashboard() {
         alert('店舗作成に失敗しました: ' + error.message)
       } else {
         setShowStoreModal(false)
-        setStoreForm({ name: '', slug: '', partner_id: '', address: '', phone: '', hours: '' })
+        setStoreForm({ name: '', slug: '', partner_id: '', address: '', phone: '', hours: '', track: 'kids' })
         fetchDashboardData()
       }
     } catch {
@@ -426,7 +429,8 @@ export default function MasterDashboard() {
       slug: store.slug,
       address: store.address || '',
       phone: store.phone || '',
-      hours: store.hours || ''
+      hours: store.hours || '',
+      track: store.track === 'basketball' ? 'basketball' : 'kids'
     })
   }
 
@@ -443,6 +447,7 @@ export default function MasterDashboard() {
           address: editForm.address || null,
           phone: editForm.phone || null,
           hours: editForm.hours || null,
+          track: editForm.track,
           updated_at: new Date().toISOString()
         })
         .eq('id', editingStore.id)
@@ -783,6 +788,7 @@ export default function MasterDashboard() {
                   <thead className="bg-gray-50 text-[10px] xs:text-xs text-gray-600">
                     <tr>
                       <th className="text-left px-2 xs:px-4 py-2 xs:py-3">店舗名</th>
+                      <th className="text-left px-2 xs:px-4 py-2 xs:py-3">種類</th>
                       <th className="text-left px-2 xs:px-4 py-2 xs:py-3 hidden sm:table-cell">スラッグ</th>
                       <th className="text-left px-2 xs:px-4 py-2 xs:py-3 hidden md:table-cell">住所</th>
                       <th className="text-left px-2 xs:px-4 py-2 xs:py-3 hidden lg:table-cell">電話番号</th>
@@ -797,12 +803,27 @@ export default function MasterDashboard() {
                       return (
                         <tr key={store.id} className="hover:bg-gray-50">
                           <td className="px-2 xs:px-4 py-2 xs:py-3 font-medium">{store.name}</td>
+                          <td className="px-2 xs:px-4 py-2 xs:py-3 whitespace-nowrap">
+                            {store.track === 'basketball'
+                              ? <span className="rounded bg-orange-100 px-2 py-0.5 text-xs font-bold text-orange-700">バスケ版</span>
+                              : <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">キッズ版</span>}
+                          </td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-gray-500 text-xs font-mono hidden sm:table-cell">{store.slug}</td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-gray-500 text-xs hidden md:table-cell">{store.address || '-'}</td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-gray-500 text-xs hidden lg:table-cell">{store.phone || '-'}</td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-right">{storeStat?.children_count || 0}</td>
                           <td className="px-2 xs:px-4 py-2 xs:py-3 text-right">{storeStat?.measurements_count || 0}</td>
-                          <td className="px-2 xs:px-4 py-2 xs:py-3 text-center">
+                          <td className="px-2 xs:px-4 py-2 xs:py-3 text-center whitespace-nowrap">
+                            {/* マスターはどの店舗（チーム）の画面にも入れる。バスケ版はバスケ版の画面を開く */}
+                            <a
+                              href={store.track === 'basketball' ? `/store/${store.slug}/basketball` : `/store/${store.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 mr-3 text-purple-700 hover:text-purple-900 text-xs xs:text-sm"
+                            >
+                              <FaExternalLinkAlt />
+                              <span className="hidden xs:inline">開く</span>
+                            </a>
                             <button
                               onClick={() => handleEditStore(store)}
                               className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-xs xs:text-sm"
@@ -851,6 +872,17 @@ export default function MasterDashboard() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 font-mono text-sm"
                       />
                       <p className="text-xs text-gray-500 mt-1">例: example.com/{editForm.slug}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">種類</label>
+                      <select
+                        value={editForm.track}
+                        onChange={(e) => setEditForm({ ...editForm, track: e.target.value as StoreTrack })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                      >
+                        <option value="kids">キッズ版</option>
+                        <option value="basketball">バスケ版（ログインするとバスケ版の画面に入る）</option>
+                      </select>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">住所</label>
@@ -937,6 +969,17 @@ export default function MasterDashboard() {
                       <p className="text-xs text-gray-500 mt-1">
                         店舗ページURL: {storeForm.slug || 'xxx'}.nobishiro.kids
                       </p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">種類</label>
+                      <select
+                        value={storeForm.track}
+                        onChange={(e) => setStoreForm({ ...storeForm, track: e.target.value as StoreTrack })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                      >
+                        <option value="kids">キッズ版</option>
+                        <option value="basketball">バスケ版（ログインするとバスケ版の画面に入る）</option>
+                      </select>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">担当パートナー</label>
