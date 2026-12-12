@@ -3,7 +3,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { supabase } from '@/lib/supabase'
 import { averageData, getGradeDisplay, categories, developmentAdvice, getGrade, sd, calcDeviation, deviationTo10Scale, determineType, getWeaknessClass, calcSportsAptitude, estimate50mTime, sprint50mStandard } from '@/lib/diagnosis'
 import RadarChart from '@/components/RadarChart'
 import {
@@ -108,50 +107,23 @@ export default function ResultPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        // 測定データを取得
-        const { data: measurementData, error: measurementError } = await supabase
-          .from('measurements')
-          .select('*')
-          .eq('id', measurementId)
-          .single()
-
-        if (measurementError || !measurementData) {
-          console.error('Measurement error:', measurementError)
+        // 結果はサーバーの API から読む（016 から children / measurements / results はブラウザ用の鍵では読めない）
+        const res = await fetch(`/api/kids/result/${encodeURIComponent(String(measurementId))}`, { cache: 'no-store' })
+        if (!res.ok) {
           setError('測定データが見つかりません')
           setLoading(false)
           return
         }
+        const payload = await res.json()
+        const measurementData = payload.measurement
+        const childData = payload.child
+        const resultData = payload.results
+        const storeData = payload.store
 
-        // 子供データを取得
-        const { data: childData, error: childError } = await supabase
-          .from('children')
-          .select('*')
-          .eq('id', measurementData.child_id)
-          .single()
-
-        if (childError) {
-          console.error('Child error:', childError)
-        }
-
-        // 結果データを取得
-        const { data: resultData, error: resultError } = await supabase
-          .from('results')
-          .select('*')
-          .eq('measurement_id', measurementId)
-
-        if (resultError) {
-          console.error('Result error:', resultError)
-        }
-
-        // 店舗データを取得（QRコードURL含む）
-        const { data: storeData, error: storeError } = await supabase
-          .from('stores')
-          .select('name, theme_color, line_qr_url, reservation_qr_url, slug')
-          .eq('id', measurementData.store_id)
-          .single()
-
-        if (storeError) {
-          console.error('Store error:', storeError)
+        if (!measurementData) {
+          setError('測定データが見つかりません')
+          setLoading(false)
+          return
         }
 
         if (storeData?.slug) {
@@ -166,71 +138,11 @@ export default function ResultPage() {
           stores: storeData
         }
 
-        console.log('Combined data:', combinedData)
         setData(combinedData as unknown as MeasurementData)
 
-        // 同じ子ども（名前+フリガナ）の過去の測定データを取得
-        if (childData && measurementData.store_id) {
-          try {
-            // 同じ店舗内で、同じ名前+フリガナの子どもを検索
-            let childrenQuery = supabase
-              .from('children')
-              .select('id')
-              .eq('store_id', measurementData.store_id)
-              .eq('name', childData.name)
-
-            // フリガナがnullの場合はis null、それ以外はeqで比較
-            if (childData.furigana === null || childData.furigana === undefined) {
-              childrenQuery = childrenQuery.is('furigana', null)
-            } else {
-              childrenQuery = childrenQuery.eq('furigana', childData.furigana)
-            }
-
-            const { data: sameChildren } = await childrenQuery
-
-            if (sameChildren && sameChildren.length > 0) {
-              const childIds = sameChildren.map(c => c.id)
-
-              // これらの子どもの測定データを取得（現在のものは除く）
-              const { data: historyMeasurements } = await supabase
-                .from('measurements')
-                .select(`
-                  id,
-                  measured_at,
-                  children!inner (
-                    grade
-                  ),
-                  results (
-                    scores
-                  )
-                `)
-                .in('child_id', childIds)
-                .neq('id', measurementId)
-                .order('measured_at', { ascending: false })
-                .limit(4)
-
-              if (historyMeasurements && historyMeasurements.length > 0) {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const history: HistoryMeasurement[] = (historyMeasurements as any[])
-                  .filter((m) => m.results && m.results.length > 0 && m.results[0].scores && m.children)
-                  .map((m) => {
-                    const childGrade = Array.isArray(m.children) ? m.children[0]?.grade : m.children?.grade
-                    return {
-                      id: m.id,
-                      measured_at: m.measured_at,
-                      scores: m.results[0].scores,
-                      grade: childGrade || ''
-                    }
-                  })
-
-                console.log('History data:', history)
-                setHistoryData(history)
-              }
-            }
-          } catch (historyErr) {
-            console.error('History fetch error:', historyErr)
-            // 履歴取得エラーは無視（メイン機能に影響しない）
-          }
+        // 同じ子ども（名前+フリガナ）の過去の測定データ（サーバーで同じ店舗内から最大4件）
+        if (Array.isArray(payload.history) && payload.history.length > 0) {
+          setHistoryData(payload.history as HistoryMeasurement[])
         }
       } catch (err) {
         console.error('Fetch error:', err)
