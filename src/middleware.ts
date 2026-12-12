@@ -171,6 +171,22 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // バレーボール版（/athlete-volley）はmasterだけが使える
+  // データの読み書きをmasterに限ったので、画面もmaster以外は入れないようにする
+  if (pathname.startsWith('/athlete-volley')) {
+    if (!session) {
+      return NextResponse.redirect(new URL('/nbs-ctrl-8x7k2m/login', request.url))
+    }
+    const { data: profile } = await supabase
+      .from('user_profiles')
+      .select('role')
+      .eq('id', session.user.id)
+      .single()
+    if (!profile || profile.role !== 'master') {
+      return NextResponse.redirect(new URL('/nbs-ctrl-8x7k2m/login', request.url))
+    }
+  }
+
   // Partner管理画面へのアクセスをチェック（/master/partner）
   if (pathname.startsWith('/master/partner')) {
     // ログインページは除外

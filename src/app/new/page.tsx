@@ -127,72 +127,49 @@ export default function NewMeasurementPage() {
         })
       }
 
-      // デフォルト店舗IDを取得（最初の店舗を使用）
-      const { data: stores } = await supabase.from('stores').select('id').limit(1)
-      const storeId = stores?.[0]?.id
+      // 保存はサーバーで行う（児童・測定・診断結果。店舗は今までどおりサーバーが最初の店舗を使う）
+      // 016 から children / measurements / results はブラウザ用の鍵では書けない
+      const res = await fetch('/api/kids/measurements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          child: {
+            name: formData.name,
+            furigana: formData.furigana,
+            gender: formData.gender,
+            grade: formData.grade,
+            height: formData.height,
+            weight: formData.weight
+          },
+          measurement: {
+            grip_right: formData.gripRight,
+            grip_left: formData.gripLeft,
+            jump: formData.jump,
+            dash: formData.dash,
+            doublejump: formData.doublejump,
+            squat: formData.squat,
+            sidestep: formData.sidestep,
+            throw: formData.throw
+          },
+          result: {
+            motor_age: diagnosisResult.motorAge,
+            motor_age_diff: diagnosisResult.motorAgeDiff,
+            type_name: diagnosisResult.type.name,
+            type_description: diagnosisResult.type.desc,
+            class_level: diagnosisResult.classLevel,
+            weakness_class: diagnosisResult.weaknessClass.name,
+            scores: diagnosisResult.scores,
+            recommended_sports: diagnosisResult.sportsAptitude.slice(0, 6),
+            recommended_trainings: selectedTrainings,
+            goals: diagnosisResult.goals
+          }
+        })
+      })
 
-      if (!storeId) {
-        alert('店舗が設定されていません')
-        setIsLoading(false)
-        return
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body?.error || `保存に失敗しました（${res.status}）`)
       }
-
-      // 1. 児童データ保存
-      const { data: childData, error: childError } = await supabase
-        .from('children')
-        .insert({
-          store_id: storeId,
-          name: formData.name,
-          furigana: formData.furigana,
-          gender: formData.gender,
-          grade: formData.grade,
-          height: formData.height,
-          weight: formData.weight
-        })
-        .select()
-        .single()
-
-      if (childError) throw childError
-
-      // 2. 測定データ保存（modeは'detail'で保存、出力時に選択可能）
-      const { data: measurementData, error: measurementError } = await supabase
-        .from('measurements')
-        .insert({
-          child_id: childData.id,
-          store_id: storeId,
-          mode: 'detail',
-          grip_right: formData.gripRight,
-          grip_left: formData.gripLeft,
-          jump: formData.jump,
-          dash: formData.dash,
-          doublejump: formData.doublejump,
-          squat: formData.squat,
-          sidestep: formData.sidestep,
-          throw: formData.throw
-        })
-        .select()
-        .single()
-
-      if (measurementError) throw measurementError
-
-      // 3. 診断結果保存
-      const { error: resultError } = await supabase
-        .from('results')
-        .insert({
-          measurement_id: measurementData.id,
-          motor_age: diagnosisResult.motorAge,
-          motor_age_diff: diagnosisResult.motorAgeDiff,
-          type_name: diagnosisResult.type.name,
-          type_description: diagnosisResult.type.desc,
-          class_level: diagnosisResult.classLevel,
-          weakness_class: diagnosisResult.weaknessClass.name,
-          scores: diagnosisResult.scores,
-          recommended_sports: diagnosisResult.sportsAptitude.slice(0, 6),
-          recommended_trainings: selectedTrainings,
-          goals: diagnosisResult.goals
-        })
-
-      if (resultError) throw resultError
 
       // トップページへ遷移（入力完了メッセージ付き）
       router.push('/?saved=true')
