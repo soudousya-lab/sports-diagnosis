@@ -4,6 +4,7 @@ import {
   ABILITIES, SINGLE_LEG_GAP_ALERT_PCT, diagnoseBasketball, gradeLabel, oneLineTrait, abilityLabel,
   type BasketballInput, type GradeKey, type ScoredItemKey, type Sex,
 } from '@/lib/basketball-diagnosis'
+import EventResultSheet from './EventResultSheet'
 import Hexagon from '@/components/basketball/Hexagon'
 import { SheetHeading } from './BasketballUI'
 import styles from './BasketballUI.module.css'
@@ -36,9 +37,13 @@ type Props = {
   measured: { on: string; input: BasketballInput }[]
   /** 印刷用（A4に1枚で収まるよう、図を小さくして余白を詰める） */
   compact?: boolean
+  eventTeam?: boolean
 }
 
-export default function ResultSheet({ teamName, fullName, grade, sex, measured, compact = false }: Props) {
+export default function ResultSheet({ teamName, fullName, grade, sex, measured, compact = false, eventTeam = false }: Props) {
+  if (eventTeam && measured.length > 0) {
+    return <EventResultSheet teamName={teamName} fullName={fullName} grade={grade} sex={sex} measured={measured} />
+  }
   const latest = measured[0]
   const previous = measured[1]
   const result = latest ? diagnoseBasketball(latest.input, grade, sex) : null

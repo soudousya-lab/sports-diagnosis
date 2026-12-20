@@ -7,6 +7,8 @@ import { useParams } from 'next/navigation'
 import Hexagon from '@/components/basketball/Hexagon'
 import { BasketballBrand } from '@/components/basketball/BasketballUI'
 import styles from '@/components/basketball/BasketballUI.module.css'
+import PrintReport from '@/components/basketball/PrintReport'
+import { recommendedDrills } from '@/lib/basketball-training'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import {
   ABILITIES, GRADES, INPUT_FIELDS, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
@@ -141,7 +143,7 @@ export default function BasketballStorePage() {
 
         {tab === 'players' && <PlayersTab pendingAllowed={eventTeam} base={base} players={players} setPlayers={setPlayers} />}
         {tab === 'input' && <InputTab eventTeam={eventTeam} base={base} players={players} on={on} onSaved={patchMeasurement} />}
-        {tab === 'coach' && <CoachTab teamName={teamName} players={players} on={on} />}
+        {tab === 'coach' && <CoachTab eventTeam={eventTeam} teamName={teamName} players={players} on={on} />}
       </div>
     </main>
   )
@@ -433,7 +435,7 @@ function InputTab({ eventTeam, base, players, on, onSaved }: { eventTeam: boolea
 // コーチ用一覧（印刷）
 // ---------------------------------------------------------------------------
 
-function CoachTab({ teamName, players, on }: { teamName: string; players: Player[]; on: string }) {
+function CoachTab({ eventTeam, teamName, players, on }: { eventTeam: boolean; teamName: string; players: Player[]; on: string }) {
   const rows = useMemo(
     () =>
       players
@@ -471,7 +473,7 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
           <input type="checkbox" checked={withSheets} onChange={e => setWithSheets(e.target.checked)} />
           一人ずつのシートも付ける（{sheets.length}人分・1人1ページ）
         </label>
-        <button onClick={() => window.print()} className={styles.primary}>印刷・PDF</button>
+        {eventTeam ? <PrintReport /> : <button onClick={() => window.print()} className={styles.primary}>印刷・PDF</button>}
       </div>
       <div className={styles.coachCard}>
         <div className={styles.reportHeader}>
@@ -500,7 +502,12 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
                   {ABILITIES.map(a => (
                     <td key={a.key} className={styles.coachScore}>{result?.abilities[a.key] ?? '−'}</td>
                   ))}
-                  <td className="py-1 pl-2 text-xs leading-relaxed">{measured && result ? oneLineTrait(result) : 'この日の記録なし'}</td>
+                  <td className="py-1 pl-2 text-xs leading-relaxed">
+                    {measured && result ? oneLineTrait(result) : 'この日の記録なし'}
+                    {eventTeam && result && result.measuredAbilities >= 2 && (
+                      <p className="mt-1 text-orange-900">おすすめ　{recommendedDrills(result).map(d => d.name).join('・')}</p>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -513,7 +520,7 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
         sheets.map(({ p, measured }) => (
           <article key={p.id} className={`${styles.printSheet} hidden print:block`}>
             <div className="mx-auto max-w-2xl">
-              <ResultSheet teamName={teamName} fullName={p.fullName} grade={p.grade as GradeKey} sex={p.sex as Sex} measured={measured} compact />
+              <ResultSheet eventTeam={eventTeam} teamName={teamName} fullName={p.fullName} grade={p.grade as GradeKey} sex={p.sex as Sex} measured={measured} compact />
             </div>
           </article>
         ))}

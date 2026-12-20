@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getServiceClient, RESULT_TOKEN_RE } from '@/lib/basketball-server'
 import { INPUT_FIELDS, inputFromRow, isGradeKey, type Sex } from '@/lib/basketball-diagnosis'
+import PrintReport from '@/components/basketball/PrintReport'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import { BasketballBrand } from '@/components/basketball/BasketballUI'
 import styles from '@/components/basketball/BasketballUI.module.css'
@@ -21,7 +22,7 @@ type Row = {
   full_name: string
   grade: string
   sex: string
-  stores: { name: string } | null
+  stores: { name: string; slug: string } | null
   basketball_measurements: Record<string, unknown>[]
 }
 
@@ -32,7 +33,7 @@ export default async function BasketballResultPage({ params }: { params: Promise
   const db = getServiceClient()
   const { data } = await db
     .from('basketball_players')
-    .select('full_name, grade, sex, stores(name), basketball_measurements(*)')
+    .select('full_name, grade, sex, stores(name,slug), basketball_measurements(*)')
     .eq('result_token', token)
     .maybeSingle()
   const row = data as Row | null
@@ -43,12 +44,16 @@ export default async function BasketballResultPage({ params }: { params: Promise
     .filter(m => INPUT_FIELDS.some(f => m.input[f.key] !== null))
     .sort((a, b) => b.on.localeCompare(a.on))
 
+  const eventTeam = row.stores?.slug === 'bb-1220' && measured.length > 0
   return (
     <main className={styles.surface}>
       <div className={styles.resultPage}>
-        <div className={styles.resultBrand}><BasketballBrand /></div>
-        <ResultSheet teamName={row.stores?.name ?? ''} fullName={row.full_name} grade={row.grade} sex={row.sex as Sex} measured={measured} />
-        <p className={styles.privacy}>このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
+        <div className={eventTeam ? 'mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden' : styles.resultBrand}>
+          <BasketballBrand />
+          {eventTeam && <PrintReport />}
+        </div>
+        <ResultSheet eventTeam={eventTeam} teamName={row.stores?.name ?? ''} fullName={row.full_name} grade={row.grade} sex={row.sex as Sex} measured={measured} />
+        <p className={eventTeam ? `${styles.privacy} print:hidden` : styles.privacy}>このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
       </div>
     </main>
   )
