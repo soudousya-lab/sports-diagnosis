@@ -85,6 +85,13 @@ export const INPUT_FIELDS: { key: InputKey; label: string; unit: string; min: nu
   { key: 'weightKg', label: '体重', unit: 'kg', min: 10, max: 150, step: 0.1 },
 ]
 
+// 測定会の入力順（A → B → C → 本部）。過去に保存した対象外の値は消さず、集計前に除外する。
+export const EVENT_TEAM_SLUG = 'bb-1220'
+export const EVENT_KEYS: readonly InputKey[] = [
+  'dash15', 'sideStep', 'broadJump', 'doubleJump', 'verticalJump', 'weightKg', 'pushKg',
+]
+export const EVENT_FIELDS = EVENT_KEYS.map(key => INPUT_FIELDS.find(field => field.key === key)!)
+
 /** DB の列名（snake_case）との対応 */
 export const COLUMN_OF: Record<InputKey, string> = {
   dash15: 'dash15',
@@ -106,9 +113,10 @@ export function emptyInput(): BasketballInput {
 }
 
 /** DB の1行 → 入力の形（数は文字列で返ることがあるので数に直す） */
-export function inputFromRow(row: Record<string, unknown>): BasketballInput {
+export function inputFromRow(row: Record<string, unknown>, slug?: string): BasketballInput {
   const v = emptyInput()
-  for (const f of INPUT_FIELDS) {
+  const fields = slug === EVENT_TEAM_SLUG ? EVENT_FIELDS : INPUT_FIELDS
+  for (const f of fields) {
     const raw = row[COLUMN_OF[f.key]]
     const n = raw === null || raw === undefined ? NaN : Number(raw)
     v[f.key] = Number.isFinite(n) ? n : null

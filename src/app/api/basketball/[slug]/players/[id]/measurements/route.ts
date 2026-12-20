@@ -2,7 +2,7 @@
 // 送った項目だけを上書きする（測る場所が分かれていて、別の端末から別の項目を入れても消し合わない）
 import { NextResponse } from 'next/server'
 import { requireStoreAccess, getServiceClient, isUuid, isMeasuredOn, serverError } from '@/lib/basketball-server'
-import { COLUMN_OF, sanitizePartial, inputFromRow, type InputKey } from '@/lib/basketball-diagnosis'
+import { COLUMN_OF, EVENT_KEYS, EVENT_TEAM_SLUG, sanitizePartial, inputFromRow, type InputKey } from '@/lib/basketball-diagnosis'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,6 +27,9 @@ export async function PUT(req: Request, { params }: Ctx) {
   const { values, errors } = sanitizePartial(body.values)
   if (errors.length) return NextResponse.json({ error: errors.join(' / ') }, { status: 400 })
   const keys = Object.keys(values) as InputKey[]
+  if (slug === EVENT_TEAM_SLUG && keys.some(key => !EVENT_KEYS.includes(key))) {
+    return NextResponse.json({ error: 'この測定会では対象外の項目です。画面を再読み込みしてください。' }, { status: 400 })
+  }
   if (keys.length === 0) return NextResponse.json({ error: '保存する値がありません' }, { status: 400 })
 
   const db = getServiceClient()
@@ -55,5 +58,5 @@ export async function PUT(req: Request, { params }: Ctx) {
     .single()
   if (error || !data) return serverError('測定値の保存', error)
 
-  return NextResponse.json({ measurement: { measuredOn: String(data.measured_on), values: inputFromRow(data) } })
+  return NextResponse.json({ measurement: { measuredOn: String(data.measured_on), values: inputFromRow(data, slug) } })
 }

@@ -2,7 +2,7 @@
 // 権限は requireStoreAccess でサーバーが確かめる。store_id はクライアントから受け取らない
 import { NextResponse } from 'next/server'
 import { requireStoreAccess, getServiceClient, newResultToken, cleanName, serverError } from '@/lib/basketball-server'
-import { isGradeKey, inputFromRow } from '@/lib/basketball-diagnosis'
+import { EVENT_TEAM_SLUG, isGradeKey, inputFromRow } from '@/lib/basketball-diagnosis'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     sex: p.sex,
     resultToken: p.result_token,
     measurements: (p.basketball_measurements ?? [])
-      .map(m => ({ measuredOn: String(m.measured_on), values: inputFromRow(m) }))
+      .map(m => ({ measuredOn: String(m.measured_on), values: inputFromRow(m, slug) }))
       .sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)),
   }))
 
@@ -64,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
   const fullName = cleanName(body.fullName)
   if (!fullName) return NextResponse.json({ error: '名前は1〜40文字で入れてください' }, { status: 400 })
-  const pending = slug === 'bb-1220' && (body.grade === '' || body.grade === null)
+  const pending = slug === EVENT_TEAM_SLUG && (body.grade === '' || body.grade === null)
   if (!pending && !isGradeKey(body.grade)) return NextResponse.json({ error: '学年を選んでください' }, { status: 400 })
   if (body.sex !== 'male' && body.sex !== 'female') return NextResponse.json({ error: '性別を選んでください' }, { status: 400 })
 

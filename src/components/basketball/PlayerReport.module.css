@@ -11,7 +11,7 @@
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-.banner, .identity, .heading, .history, .details, .instructions h3 {
+.banner, .identity, .heading, .history, .instructions h3 {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -58,12 +58,10 @@
 .score[data-band="green"] { background: #d5f6e8; color: #095841; }
 .score[data-band="gold"] { background: #fff1bd; color: #70470d; }
 .score[data-band="red"] { background: #ffe1e2; color: #9d2435; }
-.history, .details { justify-content: space-between; font-size: 11.5px; flex-wrap: wrap; gap: 4px 8px; }
+.history { justify-content: space-between; font-size: 11.5px; flex-wrap: wrap; gap: 4px 8px; }
 .history { background: #f5f6f8; padding: 9px 12px; margin-top: 12px; border-radius: 7px; }
 .history span { white-space: nowrap; color: var(--gray); }
 .history b { color: #222d38; padding-left: 3px; }
-.details:not(:empty) { padding: 10px 2px 0; }
-.details b { margin-right: 6px; }
 .focus, .cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
 .focus, .note { margin-top: 14px; }
 .focus > div, .note { padding: 12px 14px; border-radius: 10px; background: #eaf8f2; }
@@ -101,8 +99,7 @@
   .table th, .table td { padding: 6px 2px; }
   .history { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 13px; }
   .history strong { grid-column: 1/-1; }
-  .details { gap: 6px; margin: 5px 0 18px; }
-  .focus p, .details, .caution { font-size: 13px; }
+  .focus p, .caution { font-size: 13px; }
   .instructions h3 { font-size: 16px; }
   .instructions p { font-size: 15px; }
   .source { font-size: 11px; }

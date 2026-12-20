@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { GAME_CUES, recommendedDrills } from '@/lib/basketball-training'
 import {
-  ABILITIES, SINGLE_LEG_GAP_ALERT_PCT, diagnoseBasketball, gradeLabel, abilityLabel, type AbilityKey, type BasketballResult,
+  ABILITIES, diagnoseBasketball, gradeLabel, abilityLabel, type AbilityKey, type BasketballResult,
   type BasketballInput, type GradeKey, type ScoredItemKey, type Sex,
 } from '@/lib/basketball-diagnosis'
 import AbilityChart from '@/components/basketball/Hexagon'
@@ -14,12 +14,7 @@ const ITEM_ROWS: { key: ScoredItemKey; label: string; unit: string; digits: numb
   { key: 'dash15', label: '15mダッシュ', unit: '秒', digits: 2 },
   { key: 'broadJump', label: '立ち幅跳び', unit: 'cm', digits: 0 },
   { key: 'verticalJump', label: '垂直跳び（両足）', unit: 'cm', digits: 1 },
-  { key: 'singleLegLeft', label: '片足ジャンプ 左', unit: 'cm', digits: 1 },
-  { key: 'singleLegRight', label: '片足ジャンプ 右', unit: 'cm', digits: 1 },
   { key: 'doubleJump', label: '連続立ち幅跳び3回', unit: 'cm', digits: 0 },
-  { key: 'chestThrow', label: 'チェストスロー', unit: 'cm', digits: 0 },
-  { key: 'agilityLeft', label: '5-10-5 左', unit: '秒', digits: 2 },
-  { key: 'agilityRight', label: '5-10-5 右', unit: '秒', digits: 2 },
   { key: 'sideStep', label: '反復横跳び（20秒）', unit: '回', digits: 0 },
 ]
 
@@ -61,7 +56,6 @@ function Scores({ result, previous, pushKg }: {
           {ITEM_ROWS.map(({ key, label, digits, unit }) => {
             const current = result.items[key]
             const before = previous?.items[key]
-            if (!current && !before && ['chestThrow', 'agilityLeft', 'agilityRight'].includes(key)) return null
             const score = current?.score
             return (
               <tr key={key}>
@@ -172,18 +166,6 @@ export default function EventResultSheet({ teamName, fullName, grade, sex, measu
               ))}
             </div>
           )}
-          <div className={styles.details}>
-            {result.agilityGapSec !== null && <p><b>5-10-5</b>左右差 {result.agilityGapSec.toFixed(2)}秒</p>}
-            {result.singleLegGapPct !== null && (
-              <p>
-                <b>片足ジャンプ</b>
-                {result.singleLegWeaker
-                  ? `${result.singleLegWeaker === 'left' ? '左' : '右'}が${result.singleLegGapPct}%低い`
-                  : '左右同じ'}
-                {result.singleLegGapPct > SINGLE_LEG_GAP_ALERT_PCT && '。同じ条件でもう一度測ろう。'}
-              </p>
-            )}
-          </div>
           <Training result={result} />
           <footer className={styles.source}>
             立ち幅跳び・反復横跳び・15mダッシュ（50m走から換算）は、スポーツ庁「令和7年度体力・運動能力調査」を基に、のびしろが点数に換算（編集・加工）したものです。そのほかの項目は、研究データと自前の測定を参考にした目安です。

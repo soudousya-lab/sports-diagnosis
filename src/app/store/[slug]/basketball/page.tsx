@@ -11,7 +11,7 @@ import PrintReport from '@/components/basketball/PrintReport'
 import { recommendedDrills } from '@/lib/basketball-training'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import {
-  ABILITIES, GRADES, INPUT_FIELDS, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
+  ABILITIES, GRADES, INPUT_FIELDS, EVENT_FIELDS, EVENT_TEAM_SLUG, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
   type BasketballInput, type GradeKey, type InputKey, type Sex,
 } from '@/lib/basketball-diagnosis'
 
@@ -34,10 +34,6 @@ const HOW_TO: Partial<Record<InputKey, string>> = {
   weightKg: '当日その場で量る',
 }
 
-// 測定表の A → B → C → 本部の順。ほかのチームの項目は変えない。
-const EVENT_KEYS: InputKey[] = ['dash15', 'sideStep', 'broadJump', 'doubleJump', 'verticalJump', 'singleLegLeft', 'singleLegRight', 'weightKg', 'pushKg']
-const EVENT_FIELDS = EVENT_KEYS.map(key => INPUT_FIELDS.find(field => field.key === key)!)
-
 function todayJst(): string {
   return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
 }
@@ -55,7 +51,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 export default function BasketballStorePage() {
   const { slug } = useParams<{ slug: string }>()
-  const eventTeam = slug === 'bb-1220'
+  const eventTeam = slug === EVENT_TEAM_SLUG
   const base = `/api/basketball/${encodeURIComponent(slug)}/players`
 
   const [teamName, setTeamName] = useState('')

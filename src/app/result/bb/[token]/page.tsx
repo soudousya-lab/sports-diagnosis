@@ -4,7 +4,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getServiceClient, RESULT_TOKEN_RE } from '@/lib/basketball-server'
-import { INPUT_FIELDS, inputFromRow, isGradeKey, type Sex } from '@/lib/basketball-diagnosis'
+import { EVENT_TEAM_SLUG, INPUT_FIELDS, inputFromRow, isGradeKey, type Sex } from '@/lib/basketball-diagnosis'
 import PrintReport from '@/components/basketball/PrintReport'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import { BasketballBrand } from '@/components/basketball/BasketballUI'
@@ -40,11 +40,11 @@ export default async function BasketballResultPage({ params }: { params: Promise
   if (!row || !isGradeKey(row.grade) || (row.sex !== 'male' && row.sex !== 'female')) notFound()
 
   const measured = (row.basketball_measurements ?? [])
-    .map(m => ({ on: String(m.measured_on), input: inputFromRow(m) }))
+    .map(m => ({ on: String(m.measured_on), input: inputFromRow(m, row.stores?.slug) }))
     .filter(m => INPUT_FIELDS.some(f => m.input[f.key] !== null))
     .sort((a, b) => b.on.localeCompare(a.on))
 
-  const eventTeam = row.stores?.slug === 'bb-1220' && measured.length > 0
+  const eventTeam = row.stores?.slug === EVENT_TEAM_SLUG && measured.length > 0
   return (
     <main className={styles.surface}>
       <div className={styles.resultPage}>
