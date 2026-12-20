@@ -11,7 +11,8 @@ const MAX_PLAYERS_PER_TEAM = 200
 type PlayerRow = {
   id: string
   full_name: string
-  grade: string
+  grade: string | null
+  name_kana?: string | null
   sex: string
   result_token: string
   created_at: string
@@ -26,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const db = getServiceClient()
   const { data, error } = await db
     .from('basketball_players')
-    .select('id, full_name, grade, sex, result_token, created_at, basketball_measurements(*)')
+    .select('id, full_name, name_kana, grade, sex, result_token, created_at, basketball_measurements(*)')
     .eq('store_id', access.storeId)
     .order('created_at', { ascending: true })
   if (error) return serverError('選手一覧', error)
@@ -34,6 +35,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   const players = ((data ?? []) as PlayerRow[]).map(p => ({
     id: p.id,
     fullName: p.full_name,
+    nameKana: p.name_kana ?? null,
     grade: p.grade,
     sex: p.sex,
     resultToken: p.result_token,
@@ -62,7 +64,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
   const fullName = cleanName(body.fullName)
   if (!fullName) return NextResponse.json({ error: '名前は1〜40文字で入れてください' }, { status: 400 })
-  if (!isGradeKey(body.grade)) return NextResponse.json({ error: '学年を選んでください' }, { status: 400 })
+  const pending = slug === 'bb-1220' && (body.grade === '' || body.grade === null)
+  if (!pending && !isGradeKey(body.grade)) return NextResponse.json({ error: '学年を選んでください' }, { status: 400 })
   if (body.sex !== 'male' && body.sex !== 'female') return NextResponse.json({ error: '性別を選んでください' }, { status: 400 })
 
   const db = getServiceClient()
@@ -80,7 +83,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     .insert({
       store_id: access.storeId,
       full_name: fullName,
-      grade: body.grade,
+      grade: pending ? null : body.grade,
       sex: body.sex,
       result_token: newResultToken(),
       created_by: access.userId,

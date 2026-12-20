@@ -14,7 +14,7 @@ import {
 } from '@/lib/basketball-diagnosis'
 
 type Measurement = { measuredOn: string; values: BasketballInput }
-type Player = { id: string; fullName: string; grade: string; sex: string; resultToken: string; measurements: Measurement[] }
+type Player = { id: string; fullName: string; nameKana?: string | null; grade: string | null; sex: string; resultToken: string; measurements: Measurement[] }
 type Tab = 'players' | 'input' | 'coach'
 
 const HOW_TO: Partial<Record<InputKey, string>> = {
@@ -31,6 +31,10 @@ const HOW_TO: Partial<Record<InputKey, string>> = {
   pushKg: '壁と両手の間に体重計。構えて3秒押した最大値',
   weightKg: '当日その場で量る',
 }
+
+// 測定表の A → B → C → 本部の順。ほかのチームの項目は変えない。
+const EVENT_KEYS: InputKey[] = ['dash15', 'sideStep', 'broadJump', 'doubleJump', 'verticalJump', 'singleLegLeft', 'singleLegRight', 'weightKg', 'pushKg']
+const EVENT_FIELDS = EVENT_KEYS.map(key => INPUT_FIELDS.find(field => field.key === key)!)
 
 function todayJst(): string {
   return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -49,6 +53,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 export default function BasketballStorePage() {
   const { slug } = useParams<{ slug: string }>()
+  const eventTeam = slug === 'bb-1220'
   const base = `/api/basketball/${encodeURIComponent(slug)}/players`
 
   const [teamName, setTeamName] = useState('')
@@ -56,7 +61,7 @@ export default function BasketballStorePage() {
   const [players, setPlayers] = useState<Player[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [tab, setTab] = useState<Tab>('players')
+  const [tab, setTab] = useState<Tab>(eventTeam ? 'input' : 'players')
   const [on, setOn] = useState(todayJst())
 
   const load = useCallback(async () => {
@@ -134,8 +139,8 @@ export default function BasketballStorePage() {
           </div>
         </header>
 
-        {tab === 'players' && <PlayersTab base={base} players={players} setPlayers={setPlayers} />}
-        {tab === 'input' && <InputTab base={base} players={players} on={on} onSaved={patchMeasurement} />}
+        {tab === 'players' && <PlayersTab pendingAllowed={eventTeam} base={base} players={players} setPlayers={setPlayers} />}
+        {tab === 'input' && <InputTab eventTeam={eventTeam} base={base} players={players} on={on} onSaved={patchMeasurement} />}
         {tab === 'coach' && <CoachTab teamName={teamName} players={players} on={on} />}
       </div>
     </main>
@@ -146,7 +151,7 @@ export default function BasketballStorePage() {
 // 選手
 // ---------------------------------------------------------------------------
 
-function PlayersTab({ base, players, setPlayers }: { base: string; players: Player[]; setPlayers: React.Dispatch<React.SetStateAction<Player[]>> }) {
+function PlayersTab({ pendingAllowed, base, players, setPlayers }: { pendingAllowed: boolean; base: string; players: Player[]; setPlayers: React.Dispatch<React.SetStateAction<Player[]>> }) {
   const [name, setName] = useState('')
   const [grade, setGrade] = useState<GradeKey | ''>('')
   const [sex, setSex] = useState<Sex | ''>('')
@@ -156,8 +161,8 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
 
   const add = async () => {
     if (busy) return
-    if (!name.trim() || !grade || !sex) {
-      setMsg('名前・学年・性別を入れてください')
+    if (!name.trim() || (!grade && !pendingAllowed) || !sex) {
+      setMsg(pendingAllowed ? '名前・性別を入れてください' : '名前・学年・性別を入れてください')
       return
     }
     setBusy(true)
@@ -224,7 +229,7 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
           </label>
           <label className={styles.inputLabel}>学年
             <select value={grade} onChange={e => setGrade(e.target.value as GradeKey)} className={styles.field}>
-              <option value="">学年</option>
+              <option value="">{pendingAllowed ? '後で入力' : '学年'}</option>
               {GRADES.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
             </select>
           </label>
@@ -252,13 +257,15 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
             <div key={p.id} className={styles.playerRow}>
               <span className={styles.playerName}>{p.fullName}</span>
               <span className={styles.playerGrade}>
-                {isGradeKey(p.grade) ? gradeLabel(p.grade) : p.grade}・{p.sex === 'male' ? '男子' : '女子'}
+                {isGradeKey(p.grade) ? gradeLabel(p.grade) : '学年未入力'}・{p.sex === 'male' ? '男子' : '女子'}
               </span>
               <div className={styles.playerActions}>
-                <a href={`/result/bb/${p.resultToken}`} target="_blank" rel="noreferrer noopener" className={styles.secondary}>結果を開く</a>
-                <button onClick={() => copy(p)} className={styles.secondary}>URLをコピー</button>
-                <button onClick={() => setEditing(p.id)} className={styles.secondary}>直す</button>
-                <button onClick={() => reissue(p)} className={styles.secondary}>URLを作り直す</button>
+                {isGradeKey(p.grade) && <>
+                  <a href={`/result/bb/${p.resultToken}`} target="_blank" rel="noreferrer noopener" className={styles.secondary}>結果を開く</a>
+                  <button onClick={() => copy(p)} className={styles.secondary}>URLをコピー</button>
+                </>}
+                <button onClick={() => setEditing(p.id)} className={styles.secondary}>{isGradeKey(p.grade) ? '直す' : '学年を入力'}</button>
+                {isGradeKey(p.grade) && <button onClick={() => reissue(p)} className={styles.secondary}>URLを作り直す</button>}
                 <button onClick={() => remove(p)} className={styles.danger}>消す</button>
               </div>
             </div>
@@ -271,7 +278,7 @@ function PlayersTab({ base, players, setPlayers }: { base: string; players: Play
 
 function EditRow({ base, player, onDone }: { base: string; player: Player; onDone: (p: Partial<Player> | null) => void }) {
   const [name, setName] = useState(player.fullName)
-  const [grade, setGrade] = useState(player.grade)
+  const [grade, setGrade] = useState(player.grade ?? '')
   const [sex, setSex] = useState(player.sex)
   const [err, setErr] = useState<string | null>(null)
 
@@ -279,7 +286,7 @@ function EditRow({ base, player, onDone }: { base: string; player: Player; onDon
     try {
       const { player: p } = await api<{ player: Player }>(`${base}/${player.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ fullName: name, grade, sex }),
+        body: JSON.stringify({ fullName: name, grade: grade || undefined, sex }),
       })
       onDone({ fullName: p.fullName, grade: p.grade, sex: p.sex })
     } catch (e) {
@@ -291,6 +298,7 @@ function EditRow({ base, player, onDone }: { base: string; player: Player; onDon
     <div className={styles.editRow}>
       <input value={name} onChange={e => setName(e.target.value)} maxLength={40} aria-label="名前" className={styles.field} />
       <select value={grade} onChange={e => setGrade(e.target.value)} aria-label="学年" className={styles.field}>
+        {!player.grade && <option value="">後で入力</option>}
         {GRADES.map(g => <option key={g.key} value={g.key}>{g.label}</option>)}
       </select>
       <select value={sex} onChange={e => setSex(e.target.value)} aria-label="性別" className={styles.field}>
@@ -310,9 +318,10 @@ function EditRow({ base, player, onDone }: { base: string; player: Player; onDon
 
 type CellState = { text: string; status: 'idle' | 'saving' | 'saved' | 'error'; message?: string }
 
-function InputTab({ base, players, on, onSaved }: { base: string; players: Player[]; on: string; onSaved: (id: string, m: Measurement) => void }) {
+function InputTab({ eventTeam, base, players, on, onSaved }: { eventTeam: boolean; base: string; players: Player[]; on: string; onSaved: (id: string, m: Measurement) => void }) {
   const [item, setItem] = useState<InputKey>('dash15')
-  const field = INPUT_FIELDS.find(f => f.key === item)!
+  const fields = eventTeam ? EVENT_FIELDS : INPUT_FIELDS
+  const field = fields.find(f => f.key === item)!
   const [cells, setCells] = useState<Record<string, CellState>>({})
   const refs = useRef<Record<string, HTMLInputElement | null>>({})
 
@@ -334,7 +343,11 @@ function InputTab({ base, players, on, onSaved }: { base: string; players: Playe
     const saved = valuesOn(p, on)[item]
     const text = cell.text.trim()
     if ((text === '' && saved === null) || (text !== '' && Number(text) === saved)) return
-    setCells(c => ({ ...c, [p.id]: { ...cell, status: 'saving' } }))
+    // 保存中に別の種目へ移ったら、新しい入力欄には古い応答を反映しない。
+    const pending: CellState = { ...cell, status: 'saving' }
+    setCells(c => ({ ...c, [p.id]: pending }))
+    const finish = (result: CellState) =>
+      setCells(c => c[p.id] === pending ? { ...c, [p.id]: result } : c)
     try {
       const { measurement } = await api<{ measurement: Measurement }>(`${base}/${p.id}/measurements`, {
         method: 'PUT',
@@ -342,16 +355,16 @@ function InputTab({ base, players, on, onSaved }: { base: string; players: Playe
       })
       onSaved(p.id, measurement)
       const v = measurement.values[item]
-      setCells(c => ({ ...c, [p.id]: { text: v === null ? '' : String(v), status: 'saved' } }))
+      finish({ text: v === null ? '' : String(v), status: 'saved' })
     } catch (e) {
-      setCells(c => ({ ...c, [p.id]: { ...cell, status: 'error', message: (e as Error).message } }))
+      finish({ ...cell, status: 'error', message: (e as Error).message })
     }
   }
 
   return (
     <section className={`${styles.panel} print:hidden`}>
       <div className={styles.itemPicker} role="group" aria-label="測る項目">
-        {INPUT_FIELDS.map(f => (
+        {fields.map(f => (
           <button
             key={f.key}
             onClick={() => setItem(f.key)}
@@ -365,17 +378,22 @@ function InputTab({ base, players, on, onSaved }: { base: string; players: Playe
       <div className={`${styles.card} ${styles.measureCard}`}>
         <h2 className={styles.cardTitle}>{field.label}（{field.unit}）</h2>
         {HOW_TO[item] && <p className={styles.measureHelp}>{HOW_TO[item]}</p>}
-        <p className={styles.measureHint}>入れて Enter で次の人へ。枠から出ると保存。消すときは空にする。</p>
+        <p className={styles.measureHint}>数字を入れたら次の欄をタップ。枠を離れると保存されます。</p>
+        {players.some(p => !isGradeKey(p.grade)) && <p className={styles.measureHint}>学年は後から「選手」で入力できます。</p>}
         <div className={styles.measureList}>
           {players.map((p, i) => {
             const cell = cells[p.id] ?? { text: '', status: 'idle' as const }
             return (
               <div key={p.id} className={styles.measureRow}>
-                <label htmlFor={`measurement-${p.id}`} className={styles.measureName}>{p.fullName}</label>
+                <label htmlFor={`measurement-${p.id}`} className={styles.measureName}>
+                  {eventTeam && <span className="mr-2 text-xs text-zinc-500">{String(i + 1).padStart(2, '0')}</span>}
+                  <span className="inline-flex flex-col align-middle">{p.nameKana && <small className="text-xs font-normal">{p.nameKana}</small>}{p.fullName}</span>
+                </label>
                 <input
                   ref={el => { refs.current[p.id] = el }}
                   type="number"
-                  inputMode="decimal"
+                  inputMode={field.step < 1 ? 'decimal' : 'numeric'}
+                  enterKeyHint={i === players.length - 1 ? 'done' : 'next'}
                   id={`measurement-${p.id}`}
                   aria-label={`${p.fullName} ${field.label}（${field.unit}）`}
                   aria-describedby={`measurement-status-${p.id}`}
@@ -447,6 +465,7 @@ function CoachTab({ teamName, players, on }: { teamName: string; players: Player
   return (
     <section className={styles.coach}>
       <div className={`${styles.printTools} print:hidden`}>
+        {rows.length < players.length && <p role="status">学年未入力の{players.length - rows.length}人は、学年を入れると採点・PDF出力できます。</p>}
         <p className="text-sm text-zinc-600">測定日の結果を1人1行で出します。印刷・PDF保存はボタンから。</p>
         <label className={styles.checkLabel}>
           <input type="checkbox" checked={withSheets} onChange={e => setWithSheets(e.target.checked)} />
