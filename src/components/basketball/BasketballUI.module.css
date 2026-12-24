@@ -145,6 +145,13 @@
 .compact .gapList { margin-top: 8px; font-size: 11px; line-height: 1.7; }
 .compact .growth { margin-top: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.8; }
 .compact .source { margin-top: 12px; padding-top: 8px; font-size: 10px; line-height: 1.7; }
+@media screen and (max-width: 710px) {
+  .compact .compactColumns { grid-template-columns: 1fr; gap: 0; }
+  .compact .radarLayout { display: block; }
+  .compact .sheetTable, .compact .gapList, .compact .sheetHelp { font-size: 13px; }
+  .compact .sheetTable td { padding-block: 7px; }
+  .compact .trait { font-size: 14px; }
+}
 @media (min-width: 640px) {
   .sheet:not(.compact) .radarLayout { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 16px; }
 }
@@ -214,4 +221,18 @@
   .sheetName { color: #182c35; }
   .trait, .growth { color: #182c35; border-color: #72858a; }
   .resultPage { max-width: 720px; padding: 10mm; }
+}
+
+@media print {
+  /* 写真付きの標準版も、前回比較と左右差を含めてA4の1枚にまとめる。 */
+  .withTraining .sheetHeader { padding: 5px 0; }
+  .withTraining .sheetName { margin-top: 2px; font-size: 21px; }
+  .withTraining .sheetMeta { margin-top: 2px; }
+  .withTraining .sheetBox { margin-top: 7px; padding: 8px 10px; }
+  .withTraining .radarLayout { margin-top: 0; }
+  .withTraining .radar { flex-basis: 184px; }
+  .withTraining .radar svg { width: 184px; }
+  .withTraining .sheetTable { margin-top: 4px; }
+  .withTraining .sheetTable td { padding-block: 3px; }
+  .withTraining .source { margin-top: 7px; padding-top: 5px; line-height: 1.45; }
 }

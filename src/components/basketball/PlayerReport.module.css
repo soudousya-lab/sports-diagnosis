@@ -1,8 +1,12 @@
-.sheet {
+.sheet, .standardTraining {
   --orange: #ff6b35;
   --rust: #a73c14;
   --gray: #57646e;
   --line: #e5e8eb;
+}
+
+.standardTraining { line-height: 1.55; }
+.sheet {
   max-width: 672px;
   margin: 0 auto;
   background: white;
@@ -11,7 +15,7 @@
   line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-.banner, .identity, .heading, .history, .instructions h3 {
+.banner, .identity, .heading, .history {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -77,8 +81,10 @@
 .picture span { left: 10px; border-radius: 50%; color: white; background: #d84612; width: 26px; line-height: 26px; font-size: 15px; }
 .instructions strong { right: 10px; background: white; color: var(--rust); padding: 2px 7px; border-radius: 6px; font-size: 11px; }
 .instructions { padding: 11px 14px 13px; }
-.instructions h3 { justify-content: space-between; font-weight: 700; font-size: 15px; gap: 6px; }
-.instructions small { flex: none; background: #fff1e9; color: var(--rust); font-weight: 700; padding: 2px 9px; font-size: 12px; border-radius: 30px; }
+.instructions h3 { font-weight: 700; font-size: 15px; }
+.dose { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; font-size: 12px; }
+.dose b { background: #fff1e9; color: var(--rust); padding: 2px 9px; border-radius: 30px; }
+.dose span { color: var(--gray); }
 .instructions p { margin-top: 5px; line-height: 1.65; font-size: 13px; }
 .caution { margin-top: 11px; font-size: 11.5px; }
 .source { border-top: 1px solid var(--line); padding-top: 9px; margin-top: 12px; line-height: 1.6; font-size: 10px; color: var(--gray); }
@@ -99,7 +105,7 @@
   .table th, .table td { padding: 6px 2px; }
   .history { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 13px; }
   .history strong { grid-column: 1/-1; }
-  .focus p, .caution { font-size: 13px; }
+  .focus p, .caution, .dose { font-size: 13px; }
   .instructions h3 { font-size: 16px; }
   .instructions p { font-size: 15px; }
   .source { font-size: 11px; }
@@ -124,6 +130,16 @@
   .table .push td { font-size: 11px; white-space: normal; }
 }
 @media print {
+  /* 標準版は測定項目が多いため、練習写真と説明を横に並べる。 */
+  .standardTraining .cards { grid-template-columns: 1fr; gap: 6px; }
+  .standardTraining .cards li { display: grid; grid-template-columns: 158px 1fr; align-items: center; }
+  .standardTraining .picture img { border-radius: 11px 0 0 11px; }
+  .standardTraining .picture span { width: 18px; line-height: 18px; font-size: 11px; top: 5px; left: 5px; }
+  .standardTraining .instructions { padding: 5px 10px; }
+  .standardTraining .instructions h3 { font-size: 13px; padding-right: 120px; }
+  .standardTraining .instructions strong { top: 5px; right: 4px; font-size: 10px; }
+  .standardTraining .instructions p, .standardTraining .dose { margin-top: 2px; font-size: 11px; }
+  .standardTraining .caution { margin-top: 5px; font-size: 10px; }
   .sheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .banner { padding-block: 9px; }
   .identity { padding-block: 8px; }

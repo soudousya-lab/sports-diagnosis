@@ -1,6 +1,6 @@
 // バスケ版の一人分の結果シート。保護者向けの結果ページ（/result/bb/<鍵>）と、コーチ用一覧のPDF（一人ずつのシート）で同じものを使う
 // 計算は生の値から毎回する（点数は保存しない）
-import Image from 'next/image'
+import TrainingCards from './TrainingCards'
 import { GAME_CUES, recommendedDrills } from '@/lib/basketball-training'
 import {
   ABILITIES, diagnoseBasketball, gradeLabel, abilityLabel, type AbilityKey, type BasketballResult,
@@ -107,29 +107,7 @@ function Training({ result }: { result: BasketballResult }) {
       ) : (
         <p className={styles.note}>今回測った力の点差は小さめです。まずは下の2つの基本練習を試してみよう。</p>
       )}
-      <section aria-label="おすすめトレーニング">
-        <div className={styles.heading}>
-          <h2>おすすめトレーニング</h2>
-          <p>{result.growth.length ? '伸びしろに合わせた2種目' : 'バスケの基本の動き'}</p>
-        </div>
-        <ol className={styles.cards}>
-          {drills.map(({ id, name, alt, cue, dose, key }, index) => (
-            <li key={id}>
-              <div className={styles.picture}>
-                <Image data-drill={id} src={`/basketball/training/${id}.webp`} width={960} height={536} alt={alt}
-                  unoptimized loading="eager" referrerPolicy="no-referrer" />
-                <span>{index + 1}</span>
-              </div>
-              <div className={styles.instructions}>
-                <h3>{name}<small>{dose}</small></h3>
-                <p>{cue}</p>
-                <strong>{abilityLabel(key)}</strong>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className={styles.caution}>回数と時間は最初の目安です。広い場所で大人と一緒に行い、痛みがあればすぐにやめましょう。</p>
-      </section>
+      <TrainingCards drills={drills} hasGrowth={result.growth.length > 0} />
     </>
   )
 }

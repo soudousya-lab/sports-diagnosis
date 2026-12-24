@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getServiceClient, RESULT_TOKEN_RE } from '@/lib/basketball-server'
 import { EVENT_TEAM_SLUG, INPUT_FIELDS, inputFromRow, isGradeKey, type Sex } from '@/lib/basketball-diagnosis'
+import { showTraining } from '@/lib/basketball-training'
 import PrintReport from '@/components/basketball/PrintReport'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import { BasketballBrand } from '@/components/basketball/BasketballUI'
@@ -45,15 +46,16 @@ export default async function BasketballResultPage({ params }: { params: Promise
     .sort((a, b) => b.on.localeCompare(a.on))
 
   const eventTeam = row.stores?.slug === EVENT_TEAM_SLUG && measured.length > 0
+  const printable = showTraining(eventTeam, measured[0]?.on)
   return (
     <main className={styles.surface}>
       <div className={styles.resultPage}>
-        <div className={eventTeam ? 'mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden' : styles.resultBrand}>
+        <div className={printable ? 'mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden' : styles.resultBrand}>
           <BasketballBrand />
-          {eventTeam && <PrintReport />}
+          {printable && <PrintReport />}
         </div>
         <ResultSheet eventTeam={eventTeam} teamName={row.stores?.name ?? ''} fullName={row.full_name} grade={row.grade} sex={row.sex as Sex} measured={measured} />
-        <p className={eventTeam ? `${styles.privacy} print:hidden` : styles.privacy}>このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
+        <p className={printable ? `${styles.privacy} print:hidden` : styles.privacy}>このページのURLを知っている人は誰でも見られます。ほかの人に送らないでください。</p>
       </div>
     </main>
   )

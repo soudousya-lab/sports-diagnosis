@@ -4,6 +4,9 @@ import {
   ABILITIES, SINGLE_LEG_GAP_ALERT_PCT, diagnoseBasketball, gradeLabel, oneLineTrait, abilityLabel,
   type BasketballInput, type GradeKey, type ScoredItemKey, type Sex,
 } from '@/lib/basketball-diagnosis'
+import { recommendedDrills, showTraining } from '@/lib/basketball-training'
+import TrainingCards from './TrainingCards'
+import report from './PlayerReport.module.css'
 import EventResultSheet from './EventResultSheet'
 import Hexagon from '@/components/basketball/Hexagon'
 import { SheetHeading } from './BasketballUI'
@@ -49,9 +52,11 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
   const result = latest ? diagnoseBasketball(latest.input, grade, sex) : null
   const prevResult = previous ? diagnoseBasketball(previous.input, grade, sex) : null
   const box = styles.sheetBox
+  const drills = result && showTraining(eventTeam, latest?.on) ? recommendedDrills(result) : []
+  const columns = compact || drills.length > 0
 
   return (
-    <div className={`${styles.sheet} ${compact ? styles.compact : ''}`}>
+    <div className={`${styles.sheet} ${columns ? styles.compact : ''} ${drills.length ? styles.withTraining : ''}`}>
       <header className={styles.sheetHeader}>
         <p className={styles.sheetEyebrow}>{teamName}　のびしろ 運動能力測定（バスケットボール）</p>
         <h1 className={styles.sheetName}>{fullName} さん</h1>
@@ -71,7 +76,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
               <p className={styles.sheetHelp}>同じ学年・性別の子どもと比べた点数です。点線が平均（6点）のあたり。</p>
               <div className={styles.radarLayout}>
                 <div className={styles.radar}>
-                  <Hexagon abilities={result.abilities} size={compact ? 208 : 300} />
+                  <Hexagon abilities={result.abilities} size={columns ? 208 : 300} />
                 </div>
                 <p className={styles.trait}>{oneLineTrait(result)}</p>
               </div>
@@ -80,7 +85,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
 
           const changesBox = prevResult && previous && (
             <section className={box}>
-              <SheetHeading number={compact ? '03' : '02'}>前回（{fmtDate(previous.on)}）からの変化</SheetHeading>
+              <SheetHeading number={columns ? '03' : '02'}>前回（{fmtDate(previous.on)}）からの変化</SheetHeading>
               <table className={styles.sheetTable}>
                 <tbody>
                   {ABILITIES.map(a => (
@@ -98,7 +103,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
 
           const recordsBox = (
             <section className={box}>
-              <SheetHeading number={prevResult && previous && !compact ? '03' : '02'}>測った記録</SheetHeading>
+              <SheetHeading number={prevResult && previous && !columns ? '03' : '02'}>測った記録</SheetHeading>
               <table className={styles.sheetTable}>
                 <thead>
                   <tr className="text-xs text-zinc-500">
@@ -161,7 +166,7 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
           )
 
           // 印刷（A4に1枚）: 上に六角形と特性、下は左に記録・右に前回からの変化と左右の差
-          return compact ? (
+          return columns ? (
             <>
               {hexagonBox}
               <div className={styles.compactColumns}>
@@ -171,7 +176,11 @@ export default function ResultSheet({ teamName, fullName, grade, sex, measured, 
                   {gapBox}
                 </div>
               </div>
-              {growthLine}
+              {drills.length ? (
+                <div className={report.standardTraining}>
+                  <TrainingCards drills={drills} hasGrowth={result.growth.length > 0} />
+                </div>
+              ) : growthLine}
             </>
           ) : (
             <>

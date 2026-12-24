@@ -8,7 +8,7 @@ import Hexagon from '@/components/basketball/Hexagon'
 import { BasketballBrand } from '@/components/basketball/BasketballUI'
 import styles from '@/components/basketball/BasketballUI.module.css'
 import PrintReport from '@/components/basketball/PrintReport'
-import { recommendedDrills } from '@/lib/basketball-training'
+import { recommendedDrills, showTraining } from '@/lib/basketball-training'
 import ResultSheet from '@/components/basketball/ResultSheet'
 import {
   ABILITIES, GRADES, INPUT_FIELDS, EVENT_FIELDS, EVENT_TEAM_SLUG, diagnoseBasketball, emptyInput, gradeLabel, isGradeKey, oneLineTrait,
@@ -443,6 +443,7 @@ function CoachTab({ eventTeam, teamName, players, on }: { eventTeam: boolean; te
         }),
     [players, on],
   )
+  const training = showTraining(eventTeam, on)
   const [withSheets, setWithSheets] = useState(true)
   // 一人ずつのシート: この測定日に記録がある子だけ。前回＝この日より前でいちばん新しい記録
   const sheets = useMemo(
@@ -469,7 +470,7 @@ function CoachTab({ eventTeam, teamName, players, on }: { eventTeam: boolean; te
           <input type="checkbox" checked={withSheets} onChange={e => setWithSheets(e.target.checked)} />
           一人ずつのシートも付ける（{sheets.length}人分・1人1ページ）
         </label>
-        {eventTeam ? <PrintReport /> : <button onClick={() => window.print()} className={styles.primary}>印刷・PDF</button>}
+        {training ? <PrintReport /> : <button onClick={() => window.print()} className={styles.primary}>印刷・PDF</button>}
       </div>
       <div className={styles.coachCard}>
         <div className={styles.reportHeader}>
@@ -500,7 +501,7 @@ function CoachTab({ eventTeam, teamName, players, on }: { eventTeam: boolean; te
                   ))}
                   <td className="py-1 pl-2 text-xs leading-relaxed">
                     {measured && result ? oneLineTrait(result) : 'この日の記録なし'}
-                    {eventTeam && result && result.measuredAbilities >= 2 && (
+                    {training && result && result.measuredAbilities >= 2 && (
                       <p className="mt-1 text-orange-900">おすすめ　{recommendedDrills(result).map(d => d.name).join('・')}</p>
                     )}
                   </td>
